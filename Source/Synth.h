@@ -1169,7 +1169,8 @@ private:
             const float hiPart = hp - v.drvLp;
             const float dIn = hp + drvEmph * hiPart;
             const float dBias = 0.06f * (drive - 1.f), dOff = std::tanh (dBias), dNorm = 1.f / (1.f + 0.12f * (drive - 1.f));
-            const float dx = v.osD.run (dIn, facFx, [drive, dBias, dOff, dNorm] (float u) { return (sy::tanhFast (u * drive + dBias) - dOff) * dNorm; });   // saturation surechantillonnee x4
+            const float satMix = std::min (1.f, (drive - 1.f) * 4.f);                       // v29 : DRIVE a 0 = fil droit (transparent) ; la saturation entre sur les premiers 5 % du potard
+            const float dx = v.osD.run (dIn, facFx, [drive, dBias, dOff, dNorm, satMix] (float u) { return u + ((sy::tanhFast (u * drive + dBias) - dOff) * dNorm - u) * satMix; });   // saturation surechantillonnee x4 (meme latence pour le fil droit : pas d'effet de peigne)
             float lp;
             if (P.ftype == 0)      lp = v.ms.run (dx, cc[16], cc[17], cc[18], msC);
             else if (P.ftype == 1)

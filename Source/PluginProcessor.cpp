@@ -134,7 +134,7 @@ const std::vector<SynDef>& synDefs()
         F ("s_glide", "Glide", 0, 1, 0);
         F ("s_hpf", "Syn HPF", 0, 1, 0);  F ("s_hpfRes", "Syn HPF Peak", 0, 1, 0);
         F ("s_lpf", "Syn LPF", 0, 1, 0.7f);  F ("s_lpfRes", "Syn LPF Peak", 0, 1, 0.25f);
-        F ("s_fltEnv", "Filter Env Amt", 0, 1, 0.3f);  F ("s_key", "Key Track", 0, 1, 0.5f);  F ("s_drive", "Drive", 0, 1, 0.2f);
+        F ("s_fltEnv", "Filter Env Amt", 0, 1, 0.3f);  F ("s_key", "Key Track", 0, 1, 0.5f);  F ("s_drive", "Drive", 0, 1, 0.f);                       // v29 : defaut 0 (Init propre ; DRIVE a 0 = transparent)
         F ("s_aA", "Amp A", 0, 1, 0.1f);  F ("s_aD", "Amp D", 0, 1, 0.4f);  F ("s_aS", "Amp S", 0, 1, 0.8f);  F ("s_aR", "Amp R", 0, 1, 0.35f);
         F ("s_fA", "Flt A", 0, 1, 0.1f);  F ("s_fD", "Flt D", 0, 1, 0.45f);  F ("s_fS", "Flt S", 0, 1, 0.2f);  F ("s_fR", "Flt R", 0, 1, 0.35f);
         F ("s_master", "Synth Master", 0, 1, 0.7f);
@@ -1775,6 +1775,7 @@ void OrageAudioProcessor::loadFactoryPreset (int i)
     engine.bypassMask.store (0);
     if (i == 0) engine.setRack ({ NBbd, NSpring }); else engine.setDefaultRack();      // Init = delay + spring (mix a zero) ; tous les modules pour les autres ; les autres presets utilisent tous les modules
     if (i != 0 && juce::String (kFactory[i].category) == "Rack FX") legacyFxDefaults (*this);
+    if (i != 0) setParamReal ("s_drive", 0.2f);                                     // v29 : les presets d'usine gardent l'ancien DRIVE par defaut (20 %) ; seul Init passe a 0
     kFactory[i].apply (*this);
 #if ORAGE_SYNTH
     {   // v26 : arpeges moins « pluck » : notes plus tenues (sustain, relache, filtre, gate) ; les autres Arp / Seq restent pinces exprès.
