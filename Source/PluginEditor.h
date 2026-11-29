@@ -3,6 +3,7 @@
 #include <map>
 #include <tuple>
 #include "PluginProcessor.h"
+#include "ModernUi.h"
 
 namespace look
 {
@@ -50,6 +51,7 @@ public:
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool over, bool down) override;
     void drawComboBox (juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh, juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos,
                            float startAngle, float endAngle, juce::Slider&) override;
 };
@@ -99,6 +101,8 @@ public:
     DetentSlider slider;
     juce::String text, loText, hiText, baseText;
     int cvIndex;                                     // destination CV associee (ou -1)
+    juce::RangedAudioParameter* prm = nullptr;       // v30 : valeur affichee sous le potard (nouvelle interface)
+    std::function<juce::String (double)> valueText;  // v30 : texte de valeur sur mesure (Hz, secondes, CC...)
     bool cvActive = false;
 private:
     void timerCallback() override;
@@ -276,7 +280,8 @@ public:
     int topTrim = 28;                                // hauteur reservee au bandeau de titre avant la zone des commandes
     std::function<bool()> isActive;                  // false : module contourne (bypass)
     std::function<void()> onToggleActive;
-    int currentHeight() const { return collapsed ? 26 : fullHeight; }
+    bool modernCard() const { return modern::on && rackView != nullptr && ! fixed; }      // v30 : carte de la nouvelle interface
+    int currentHeight() const { return collapsed ? (modernCard() ? 46 : 26) : fullHeight; }
     std::function<float()> level;                    // niveau de sortie du module (0..1) : anime la face (circuit imprime qui s'allume)
     void tickAnim();                                 // appele a 30 Hz par l'editeur
 private:
@@ -287,7 +292,9 @@ private:
     std::vector<JackSlot> jackSlots;
     int jackCols = 0;
     RackView* rackView;
-    enum Region { None, Handle, Power, Collapse, Remove } pressed = None;
+    enum Region { None, Handle, Power, Collapse, Remove, Up, Down } pressed = None;
+    void paintModern (juce::Graphics&);
+    juce::Point<float> modernBtn (Region) const;
     Region regionAt (juce::Point<int>) const;
     int grabOffset = 0;
 };
@@ -305,6 +312,7 @@ public:
     void dragStart (ModuleUnit*, int grabOffsetY);
     void dragMove (ModuleUnit*, int pointerY, int grabOffsetY);
     void dragEnd (ModuleUnit*);
+    void moveBy (ModuleUnit*, int dir);                         // v30 : fleches haut / bas de la nouvelle interface
 private:
     void timerCallback() override;                              // defilement automatique pendant un deplacement de module
     OrageAudioProcessorEditor& owner;
@@ -452,6 +460,9 @@ private:
     void saveScopePref() const;
 public:
     std::function<void()> onThemeChanged;                        // pour que la fenetre parente repeigne ses propres fonds
+    std::function<void()> onStyleChanged;                        // v30 : ancienne / nouvelle interface (la fenetre parente change l'onglet MATRIX)
+    void applyStyle();
+    bool shownModern = false;
 private:
     static juce::Rectangle<float> lampWindow() { return { 470.f, 12.f, 220.f, 72.f }; }
 

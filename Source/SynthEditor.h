@@ -176,6 +176,41 @@ private:
     juce::Image tex;
 };
 
+// v30 : page MATRIX de la nouvelle interface : routes en lignes (quantite en barre bipolaire, apercu en direct), filtres par destination,
+// sources de modulation en bas (LFO a editer) et les 8 macros
+class MatrixPage : public juce::Component, private juce::Timer
+{
+public:
+    explicit MatrixPage (OrageAudioProcessor&);
+    ~MatrixPage() override;
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    struct Row;
+    struct Tile;
+    void selectLfo (int i);
+    int selectedLfo() const { return selLfo; }
+    OrageAudioProcessor& proc;
+private:
+    void timerCallback() override;
+    void layoutRows();
+    juce::String rowSignature() const;
+    std::vector<std::unique_ptr<Row>> rows;
+    juce::Component rowHolder;
+    juce::Viewport rowView;
+    juce::OwnedArray<juce::TextButton> chips;
+    int filter = 0, used = 0, tick = 0;
+    juce::String sig;
+    std::vector<std::unique_ptr<Tile>> tiles;
+    int selLfo = 0;
+    std::unique_ptr<LfoView> lfoView;
+    std::vector<std::unique_ptr<KnobUnit>> lfoKnobs, macroKnobs;
+    std::unique_ptr<juce::ComboBox> lfoSync;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> syncAtt;
+    std::unique_ptr<LedToggle> retrig;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> retrigAtt;
+    juce::Rectangle<int> topR, srcR, lfoR, macR;
+};
+
 // Fenetre redimensionnable : tout le contenu est dessine a la taille de conception puis mis a l'echelle.
 class SynthEditor : public juce::AudioProcessorEditor
 {
@@ -187,6 +222,8 @@ public:
 
 private:
     void showTab (int t);
+    void configureMatrixBtn();                      // v30 : MATRIX = volet (ancienne interface) ou onglet (nouvelle)
+    int curTab = 0;
     int designHeight() const;
     int designWidth() const;
     OrageLookAndFeel laf;
@@ -195,6 +232,7 @@ private:
     OrageAudioProcessorEditor fx;
     std::unique_ptr<SynthPanel> synthPanel, arpPanel;
     std::unique_ptr<MatrixDrawer> matrix;
+    std::unique_ptr<MatrixPage> matrixPage;
     WoodFrame wood;
     juce::TextButton synthTab { "SYNTH" }, arpTab { "ARP" }, fxTab { "EFFECTS" }, matrixBtn { "MATRIX" };
     juce::ComponentBoundsConstrainer constrainer;
