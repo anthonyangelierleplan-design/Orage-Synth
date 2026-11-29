@@ -2,6 +2,10 @@
 
 Le plus récent en haut (v14 et suivantes ; les versions antérieures ne sont pas documentées). L'état actuel du plugin est décrit dans le README.
 
+## v30 (FM de filtre propre avec un LFO rapide)
+- **LFO rapide sur le filtre** : au-dessus d'une centaine de Hz, le cutoff n'était recalculé que tous les 16 échantillons (3 à 24 points par cycle du LFO) : un escalier qui crépitait au lieu de donner une « FM de filtre ». Maintenant la cadence suit le LFO le plus rapide réellement branché (au moins ~96 points par cycle, jusqu'à chaque échantillon à 1 kHz). Mesuré au banc (LFO 2 à fond, PEAK 0,7) : l'erreur dans les aigus baisse de 20 à 30 dB (MS-10 à 610 Hz : -22 -> -52 dB ; SEM à 140 Hz : -28 -> -62 dB). Avec un LFO lent ou débranché, rien ne change (ni le son ni le processeur).
+- **Vitesse des LFO continue** : le potard avançait par crans de 0,001, soit des sauts de 1 % de vitesse (10 Hz à 1 kHz). Les anciens réglages se rouvrent à l'identique.
+
 ## v29 (VCO MS-10 corrigé, DRIVE transparent à zéro)
 - **VCO MS-10 sans vaguelettes** : la v28 construisait l'onde harmonique par harmonique et basculait d'un coup sur des harmoniques « idéaux » au-dessus de 5 kHz : la forme se couvrait de petites ondulations (aigus désagréables, vus à l'oscilloscope). Nouveau modèle « circuit » : dent de scie = rampe droite dont les aigus s'effacent en douceur ; triangle = pointes arrondies (tanh) + légère asymétrie (harmonique 2 à -27 dB), mesurés sur le MS-10 ; impulsion = deux dents de scie. La courbure de la rampe (liaison ~51 Hz du vrai MS-10) vient de la chaîne d'Orage elle-même (HPF K-2 au minimum + coupe-continu) : la v28 la comptait deux fois.
 - **DRIVE à 0 = transparent** : avant, l'étage de saturation travaillait encore à DRIVE 0 (la rampe plafonnait). Maintenant le son passe par un fil droit à 0, et la saturation entre en douceur sur les premiers 5 % du potard (même latence : pas d'effet de peigne).
