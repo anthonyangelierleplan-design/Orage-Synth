@@ -1534,6 +1534,9 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
     }
     fltLevelOn = state.hasProperty ("flt24");                               // ancien projet : les filtres gardent leur volume d'avant
     engine.loadPatch (state.getProperty ("patch", "").toString().toStdString());
+#if ORAGE_SYNTH
+    engine.clearPatch();                                                          // v30 : plus de patchbay dans Orage : un ancien projet a cables joue le rack en simple chaine
+#endif
     const auto rk = state.getProperty ("rack", "").toString();
     if (rk.isNotEmpty()) engine.loadRack (rk.toStdString()); else engine.setDefaultRack();
     engine.bypassMask.store ((uint32_t) (int) state.getProperty ("bypass", 0));

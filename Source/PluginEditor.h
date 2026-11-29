@@ -417,7 +417,8 @@ private:
     std::vector<std::unique_ptr<juce::Component>> ownedExtra;                                   // nombre de cables du patch (affiche sur la languette PATCH)
     void updateDrawers();
 public:
-    void setDrawerTogglesVisible (bool v) { drawerTab = v; patchToggle.setVisible (v); stripToggle.setVisible (v); cablesBtn.setVisible (v && patchOpen); }   // languettes PATCHBAY / MODULATION (et CABLES) : onglet EFFECTS seulement
+    static constexpr bool kPatchbay = ! ORAGE_SYNTH;            // v30 : plus de patchbay ni de bandeau LFO / S&H / ENV dans Orage (la matrice fait tout) ; Orage FX les garde (pas de matrice)
+    void setDrawerTogglesVisible (bool v) { drawerTab = v; if (! kPatchbay) return; patchToggle.setVisible (v); stripToggle.setVisible (v); cablesBtn.setVisible (v && patchOpen); }   // languettes PATCHBAY / MODULATION (et CABLES) : onglet EFFECTS seulement
     // v26 (synthe) : MIDI, LOOK, SETTINGS et le moniteur MIDI montent dans la barre des onglets ; l'en-tete garde logo, lampe et preset
     void moveToolsTo (juce::Component& host);
     void layoutTools (int right, int y);                // aligne a droite, dans les coordonnees de l'hote

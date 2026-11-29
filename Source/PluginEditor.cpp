@@ -1808,7 +1808,12 @@ OrageAudioProcessorEditor::OrageAudioProcessorEditor (OrageAudioProcessor& p, ju
         patchToggle.setTooltip ("Montrer / cacher la patchbay (cables entre les modules). Sans cable, le rack joue les modules dans l'ordre.");
         stripToggle.setTooltip ("Replier / deplier les LFO, S&H et suiveur d'enveloppe");
     }
-    addAndMakeVisible (patchBay);
+    if (kPatchbay) addAndMakeVisible (patchBay);
+    else
+    {   // v30 : Orage joue le rack en simple chaine ; la modulation des effets passe par la matrice
+        patchOpen = false; stripOpen = false;
+        patchToggle.setVisible (false); stripToggle.setVisible (false);
+    }
 
     setSize (1440, kFxH);
     refreshRack();
@@ -2312,7 +2317,7 @@ void OrageAudioProcessorEditor::timerCallback()
     {   // projet ou preset charge avec des cables : la patchbay s'ouvre ; le compte de la languette suit
         const bool open = lastCables == 0 && nc > 0;
         lastCables = nc;
-        if (open) patchOpen = true;
+        if (open && kPatchbay) patchOpen = true;
         resized(); repaint();
     }
     const uint32_t h = patchBay.stateHash();                                  // cables : on ne redessine que si quelque chose a bouge
@@ -2395,7 +2400,7 @@ void OrageAudioProcessorEditor::resized()
         stripToggle.setButtonText (juce::String (stripOpen ? juce::CharPointer_UTF8 ("MODULATION  \xe2\x96\xbe") : juce::CharPointer_UTF8 ("MODULATION  \xe2\x96\xb8")));
     }
     patchPanel.setVisible (patchOpen);
-    cablesBtn.setVisible (patchOpen && drawerTab); clearPatchBtn.setVisible (patchOpen);                                        // le calque des cables n'a de sens que patchbay ouverte
+    cablesBtn.setVisible (patchOpen && drawerTab); clearPatchBtn.setVisible (patchOpen && kPatchbay);                                        // le calque des cables n'a de sens que patchbay ouverte
     patchPanel.setBounds (W - 310, top, 300, H - top - 10);
     side.setBounds (10, top, 140, H - top - 10);
     viewport.setBounds (160, top, vpW, H - top - 8 - stripH);
@@ -2426,7 +2431,7 @@ void OrageAudioProcessorEditor::resized()
     foot.setBounds (41, 414 + kTileShift, 58, 90);
     clearRackBtn.setBounds (8, 544 + kTileShift, 124, 28);
     clearPatchBtn.setBounds (8, 578 + kTileShift, 124, 28);
-    resetBtn.setBounds (8, 612 + kTileShift, 124, 28);
+    resetBtn.setBounds (8, (kPatchbay ? 612 : 578) + kTileShift, 124, 28);
 
     rebuildFacade();
 }
