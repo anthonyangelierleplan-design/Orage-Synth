@@ -10,12 +10,13 @@ Chaque push sur `main` publie `Orage-VST3-Windows.zip` dans la Release **latest*
 Dézipper et copier `Orage.vst3` et `Orage FX.vst3` dans `C:\Program Files\Common Files\VST3` (remplacer l'ancienne version : mêmes identifiants, les projets se rouvrent).
 
 ## Synthé (onglet SYNTH, rangé selon le trajet du signal)
-- **Sources** : 2 VCO SAW / PULSE / TRI / SIN, suréchantillonnés, modèle analogique ou numérique propre, phase libre ou recalée ; hard sync sans repliement, ring, bruit, glide ; vibrato du VCO 1 (LFO AMT, + WHEEL, + AFTER).
+- **Sources** : 2 VCO SAW / PULSE / TRI / SIN, suréchantillonnés ; modèle **MS-10** (par défaut : les vraies ondes d'un Korg MS-10 mesurées note par note), analogique ou numérique propre ; phase libre ou recalée ; hard sync sans repliement, ring, bruit, glide ; vibrato du VCO 1 (LFO AMT, + WHEEL, + AFTER).
 - **FM** : linéaire (façon DX) ou exponentielle, FEEDBACK, KEY SCALE, 18 rapports, 17 caractères (CHARACTER) et DICE.
-- **Filtres circuit** : MS-10, LADDER CEM3320, SEM (morph LP / notch / HP) ; passe-haut, DRIVE, KEY TRACK, LFO 2, courbe de réponse en direct. Les trois filtres sonnent **au même volume** à réglage égal (chacun garde son timbre).
+- **Filtres circuit** : MS-10, LADDER CEM3320, SEM (morph LP / notch / HP) ; passe-haut **façon Behringer K-2 Rev 1** (6 dB/octave du MS-20 d'origine, mesuré ; il crie puis siffle tout seul à fond de PEAK), DRIVE, KEY TRACK, LFO 2, courbe de réponse en direct. Les trois filtres sonnent **au même volume** à réglage égal (chacun garde son timbre).
 - **Enveloppes** ADSR filtre et ampli (LINK : l'enveloppe filtre pilote aussi le volume, l'enveloppe ampli devient ENV 2 libre), **4 LFO** de 0,05 à 1000 Hz (écran animé : l'onde défile comme sur un oscilloscope, à la vitesse du LFO), **wavefolder**.
 - **Matrice 16 slots** avec un sens par routage (avant / arrière / les deux), anneaux de modulation sur les potards (clic droit > Assigner à), **8 macros**.
 - **KEY ASSIGN** : POLY / MONO / UNISON / SHARE / CHORD, HOLD ; changer de mode ne coupe pas la note.
+- **CHARACTER** (panneau MIXER) : l'instabilité d'un vieux MS-10. Chaque touche tombe un peu à côté (hauteur à ±7 cents, niveau à ±1 dB à fond), les potards (cutoff, résonance, PW, accord du VCO 2) dérivent lentement. À zéro : Orage parfaitement stable, comme avant.
 
 ## Arpégiateur et séquenceur (onglet ARP)
 - Un seul choix **OFF / ARP / SEQ** : ARP joue les touches tenues, SEQ joue les pas mémorisés (transposés par la touche jouée). Les réglages qui ne servent pas dans le mode choisi sont grisés.

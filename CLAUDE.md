@@ -37,6 +37,7 @@ Carte du code : `Source/Synth.h` (voix, VCO, filtres circuit, enveloppes, LFO), 
 - Orage et Zephyr ont divergé : une fonction commune se reporte **à la main**, en gardant l'identité de chacun (ex. Orage v23 → Zephyr v4). Projet décidé : un dépôt commun **Foudre-Core** (ergonomie, thèmes, arpégiateur / séquenceur, modules identiques comme la cassette) ; les modules qui font la couleur de chaque synthé restent dans leur dépôt.
 
 ## Où on en est (28 nov. 2026)
+- En test (29 nov. 2026) : **v28** sur la branche `v28-ms10` (VCO MS-10 tiré de ses enregistrements, HPF K-2 Rev 1, potard CHARACTER). Mesures : `C:\Dev\MS10-K2-mesure` (RAPPORT.md).
 - Dernière version fusionnée sur `main` : **v27** (catégorie Organ, 5 presets ; accent du menu clic droit). Avant : **v26** (séquenceur CTRL+D / CTRL+Z + sélection, grille NOTE STEPS lisible, LFO animés, en-tête rangé, patchbay rangée, ON/OFF sans reset, arpèges plus tenus). Avant : v25 (TAPE) et v24 (Chord Seq).
   Code partagé : `FoudreAccords.h` et `FoudreTape.h` de **Foudre-Core** (FetchContent, figé sur un commit dans `CMakeLists.txt`). Banc d'essai : `C:\Dev\Foudre-Core\build\banc\FoudreBanc_artefacts\Release\foudre-banc.exe` ; captures : `foudre-banc capture <vst3> --onglet 1` (le plugin lit `FOUDRE_ONGLET`), `FOUDRE_PATCH=1` ouvre la patchbay.
 - Piège du banc : `--programme N` = index dans `kFactory`, 0 = **Init**.
