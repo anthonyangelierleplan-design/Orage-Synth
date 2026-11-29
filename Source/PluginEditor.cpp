@@ -1685,8 +1685,10 @@ struct SettingsPanel : public juce::Component
               { "Instant", "Fast", "Medium  (default)", "Slow", "Slower", "Very slow" }, &p.atSpeed },
             { "VCO PHASE", "Free : like analog oscillators, each note starts at a different point of the cycle. Reset : every note starts the same (punchy, repeatable).",
               { "Free running  (analog, default)", "Reset on each note" }, &p.vcoPhase },
-            { "VCO MODEL", "Analog : slightly curved ramp, AC-coupled outputs (squares sag in the bass), small differences between voices. Clean : mathematically perfect waves.",
-              { "Analog  (default)", "Clean digital" }, &p.vcoModel },
+            { "VCO MODEL", "MS-10 : the real waves of a Korg MS-10, measured note by note. Analog : slightly curved ramp, AC-coupled outputs. Clean : mathematically perfect waves.",
+              { "Analog", "Clean digital", "MS-10  (default)" }, &p.vcoModel },
+            { "HPF MODEL", "K-2 Rev 1 : gentle 6 dB/oct high-pass of the original MS-20, measured on a Behringer K-2 ; screams and self-oscillates at full PEAK. Classic : the 12 dB/oct high-pass of older projects.",
+              { "Classic 12 dB/oct", "K-2 Rev 1  (default)" }, &p.hpfModel },
 
             { "MPE MODE", "On : each note has its own pressure, slide (CC74) and pitch bend (channel 1 = master). Hydrasynth and Osmose CE : MPE mode.",
               { "Off  (standard MIDI)", "On  (MPE, channels 2-16)" }, &p.mpeOn },

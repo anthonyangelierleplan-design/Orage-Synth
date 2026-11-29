@@ -187,6 +187,7 @@ const std::vector<SynDef>& synDefs()
         B ("s_envLink", "Env Link (Filter Env drives Amp)", false);                                                       // LINK des enveloppes (v22d)
         C ("s_env2Dst", "Env 2 Destination", "Off|VCO2 Pitch|VCO1+2 Pitch|FM|PWM|Wavefold|VCO2 Level|Ring", 0);  F ("s_env2Amt", "Env 2 Amount", -1, 1, 0);
         B ("s_seqChord", "Step Record Chord", true);                                                                      // Chord Seq (v24) : en REC, les notes jouees ensemble vont dans le meme pas
+        F ("s_char", "Character", 0, 1, 0);                                                                               // v28 : instabilite facon vieux MS-10 (0 = Orage stable, comme avant)
         return v;
     }();
     return defs;
@@ -1040,7 +1041,7 @@ float OrageAudioProcessor::atShape (float x) const
 juce::String OrageAudioProcessor::midiMapToString() const
 {
     juce::String s ("M" + juce::String (takeoverMode.load()));
-    s << ";Q" << quality.load() << ";S" << ccSmooth.load() << ";AC" << atCurve.load() << ";AS" << atSpeed.load() << ";XC" << controller.load() << ";XM" << mpeOn.load() << ";XB" << mpeBend.load() << ";VP" << vcoPhase.load() << ";VM" << vcoModel.load();
+    s << ";Q" << quality.load() << ";S" << ccSmooth.load() << ";AC" << atCurve.load() << ";AS" << atSpeed.load() << ";XC" << controller.load() << ";XM" << mpeOn.load() << ";XB" << mpeBend.load() << ";VP" << vcoPhase.load() << ";VM" << juce::jmin (1, vcoModel.load()) << ";VN" << vcoModel.load() << ";HK" << hpfModel.load();   // v28 : VN = modele de VCO (0 analogique, 1 numerique, 2 MS-10), HK = HPF (0 classique 12 dB/oct, 1 K-2)
     for (int i = 0; i < mapIds.size(); ++i)
     {
         const int cc = mapCc[(size_t) i].load();
@@ -1048,17 +1049,20 @@ juce::String OrageAudioProcessor::midiMapToString() const
     }
     return s;
 }
-void OrageAudioProcessor::midiMapFromString (const juce::String& str)
+void OrageAudioProcessor::midiMapFromString (const juce::String& str, bool fromProject)
 {
     resetMidiMap();
     juce::StringArray t; t.addTokens (str.trim(), ";", "");
+    int vm = 0, vn = -1, hk = -1;                                               // v28 : un projet d'avant (sans VN / HK) garde son VCO et l'ancien HPF : il sonne a l'identique
     for (auto& tok : t)
     {
         if (tok.startsWith ("M") && ! tok.contains ("=")) { takeoverMode.store (juce::jlimit (0, 2, tok.substring (1).getIntValue())); continue; }
         if (! tok.contains ("="))                                               // reglages globaux : qualite, lissage, aftertouch
         {
             if (tok.startsWith ("VP")) vcoPhase.store (juce::jlimit (0, 1, tok.substring (2).getIntValue()));
-            else if (tok.startsWith ("VM")) vcoModel.store (juce::jlimit (0, 1, tok.substring (2).getIntValue()));
+            else if (tok.startsWith ("VM")) vm = juce::jlimit (0, 1, tok.substring (2).getIntValue());
+            else if (tok.startsWith ("VN")) vn = juce::jlimit (0, 2, tok.substring (2).getIntValue());
+            else if (tok.startsWith ("HK")) hk = juce::jlimit (0, 1, tok.substring (2).getIntValue());
             else if (tok.startsWith ("XC")) controller.store (juce::jlimit (0, 1, tok.substring (2).getIntValue()));
             else if (tok.startsWith ("XM")) mpeOn.store (juce::jlimit (0, 1, tok.substring (2).getIntValue()));
             else if (tok.startsWith ("XB")) mpeBend.store (juce::jlimit (0, 3, tok.substring (2).getIntValue()));
@@ -1073,6 +1077,9 @@ void OrageAudioProcessor::midiMapFromString (const juce::String& str)
         const int i = mapIds.indexOf (tok.substring (0, eq));
         if (i >= 0) mapCc[(size_t) i].store (juce::jlimit (-1, 127, tok.substring (eq + 1).getIntValue()));
     }
+    // v28 : projet sans VN -> son VCO d'avant (VM) ; fichier global sans VN -> MS-10 (nouveau defaut), sauf si on avait choisi « numerique pur »
+    if (vn >= 0) vcoModel.store (vn); else vcoModel.store (fromProject ? vm : (vm == 1 ? 1 : 2));
+    if (hk >= 0) hpfModel.store (hk); else if (fromProject) hpfModel.store (0);
     mapDirty.store (false);
 }
 void OrageAudioProcessor::flushMidiMapIfDirty()
@@ -1176,6 +1183,7 @@ orage::SynthParams OrageAudioProcessor::readSynth()
     for (auto& sl : s.slot) sl.dir = n();
     s.envLink = b(); s.env2Dst = n(); s.env2Amt = f();
     seqChord = b();
+    s.character = f();
     jassert (i == rawSyn.size());
     s.quality = quality.load();
     {                                                                       // lissage des reglages (pas de crenelage quand on tourne un potard MIDI 7 bits)
@@ -1229,7 +1237,7 @@ void OrageAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         { static const float atC[6] { 1.f, 0.7f, 0.4f, 0.2f, 0.1f, 0.04f }; synth.setAtResponse (atC[juce::jlimit (0, 5, atSpeed.load())]); }
         synth.setParams (readSynth());
         synth.setPhaseFree (vcoPhase.load() == 0);
-        synth.setVcoAnalog (vcoModel.load() == 0);
+        synth.setVcoAnalog (vcoModel.load() != 1); synth.setVcoMs10 (vcoModel.load() == 2); synth.setHpfK2 (hpfModel.load() == 1);
         {   // modulation globale (matrice, pistes) de l'arpegiateur : valeurs du bloc precedent
             const float* gm = synth.fxMod();
             arpParams.gate   = juce::jlimit (0.05f, 1.f, arpParams.gate + 0.5f * gm[39]);
@@ -1639,7 +1647,8 @@ void OrageAudioProcessor::setStateInformation (const void* data, int size)
         {
             const auto vt = juce::ValueTree::fromXml (*xml);
             applyState (vt);
-            if (vt.hasProperty ("midiMap")) midiMapFromString (vt.getProperty ("midiMap").toString());
+            if (! vt.hasProperty ("midiMap")) { if (vcoModel.load() != 1) vcoModel.store (0); hpfModel.store (0); }   // v28 : tres vieux projet (sans reglages globaux) : VCO analogique et ancien HPF, comme a l'epoque
+            if (vt.hasProperty ("midiMap")) midiMapFromString (vt.getProperty ("midiMap").toString(), true);
             else if (vt.hasProperty ("macroCC"))                                // projets d'une ancienne version : CC des macros sauves a part
             {
                 juce::StringArray t; t.addTokens (vt.getProperty ("macroCC").toString(), ",", ""); t.removeEmptyStrings();

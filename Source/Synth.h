@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <algorithm>
+#include "Ms10Osc.h"
 
 namespace orage
 {
@@ -82,7 +83,8 @@ struct SynthParams
     bool fltLevel = true;                     // v24 : volume des filtres egalise (coupe pour les anciens projets : ils sonnent comme avant)
     int ftype = 0;                            // filtre passe-bas : 0 MS-10 (circuit), 1 Ladder CEM3320 (circuit), 2 SEM (circuit)
     int quality = 1;                          // 0 performance (filtres x2, folder/saturation x4), 1 qualite (x4/x4), 2 high fidelity (x8/x8)
-    float vib = 0.f, vibWheel = 0.f, vibAT = 0.f;   // vibrato VCO1 : quantite de LFO1 sur la hauteur (+ molette, + aftertouch)
+    float vib = 0.f, vibWheel = 0.f, vibAT = 0.f;
+    float character = 0.f;                    // v28 : CHARACTER, instabilite facon vieux MS-10 (touches et potards qui ne tombent jamais au meme endroit)   // vibrato VCO1 : quantite de LFO1 sur la hauteur (+ molette, + aftertouch)
     float fltLfo = 0.f;                       // quantite de LFO2 sur le cutoff (LFO 1 est deja sur la hauteur du VCO 1) (potard du bloc filtre, comme sur l'Hydrasynth)
     float semMorph = 0.f;                     // SEM : LP -> notch -> HP
     float fold = 0.f, foldSym = 0.f;           // wavefolder : quantite, symetrie
@@ -181,6 +183,38 @@ struct Hp
         s1 = s1 / (1.f + 0.02f * s1 * s1);
         s2 = 2.f * v2 - s2;
         return x - k * v1 - v2;
+    }
+};
+// ---- HPF facon Behringer K-2 (v28), mesure sur le vrai : passe-haut a 6 dB/octave (Korg35 du MS-20) avec pic de resonance au cutoff.
+// H(s) = s (s + w) / (s^2 + (w/Q) s + w^2) = sortie passe-haut + sortie passe-bande d'un filtre a variables d'etat (k = 1/Q).
+// Q mesure en fonction du potard PEAK (r0..r10 du K-2) ; tout en haut, k devient legerement negatif : le filtre siffle tout seul,
+// l'amplitude est tenue par la saturation douce de l'etat passe-bande (comme les diodes du vrai).
+struct HpK2
+{
+    float s1 = 0.f, s2 = 0.f;
+    static float kOf (float peak, int rev)                                // rev 1 : MS-20 d'origine (Orage), rev 2 : version suivante (Zephyr)
+    {
+        static const float q1[6] { 0.5f, 0.69f, 1.05f, 2.11f, 5.25f, 22.f }, q2[6] { 0.5f, 0.70f, 1.11f, 1.76f, 3.30f, 13.f };   // PEAK 0 : Q = 0,5 -> H = s / (s + w), 1 pole exact
+        const float* q = rev == 1 ? q1 : q2;
+        const float u = std::min (1.f, std::max (0.f, peak)) * 5.f; const int i = std::min (4, (int) u); const float a = u - (float) i;
+        float k = 1.f / std::exp ((1.f - a) * std::log (q[i]) + a * std::log (q[i + 1]));
+        const float osc0 = rev == 1 ? 0.94f : 0.97f;                       // au-dela : auto-oscillation (r10 du K-2)
+        if (peak > osc0) k -= (rev == 1 ? 0.06f : 0.035f) * (peak - osc0) / (1.f - osc0);
+        return k;
+    }
+    static float satOf (float peak)                                     // limitation de l'etat passe-bande : quasi nulle au repos, forte quand le filtre crie
+    {
+        const float u = std::max (0.f, (peak - 0.7f) / 0.3f);
+        return 0.002f + 0.25f * u * u;
+    }
+    float run (float x, float g, float k, float sat)
+    {
+        const float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
+        s1 = 2.f * v1 - s1;
+        s1 = s1 / (1.f + sat * s1 * s1);
+        s2 = 2.f * v2 - s2;
+        return (x - k * v1 - v2) + v1;                                      // passe-haut + passe-bande : 6 dB/octave sous le cutoff
     }
 };
 // ---- LPF MS20 : resonance qui crie (saturation asymetrique dans la boucle + emphase de la bande)
@@ -570,7 +604,7 @@ class Synth
 public:
     void prepare (float sampleRate)
     {
-        fs = sampleRate; msC.prepare (fs); sy::Ms10Tab::get();
+        fs = sampleRate; msC.prepare (fs); sy::Ms10Tab::get(); ms10Bank.build (fs);
         for (auto& v : voices) v = Voice();
         for (int i = 0; i < kLfos; ++i) { gPhase[i] = 0.f; gSh[i] = 0.f; gCur[i] = 0.f; }
         counter = 0; seed = 12345u;
@@ -581,7 +615,10 @@ public:
         }
     }
     void setPhaseFree (bool on) { phaseFree = on; }          // SETTINGS > VCO PHASE : oscillateurs libres (comme en analogique) ou recales a chaque note
-    void setVcoAnalog (bool on) { vcoAnalog = on; }          // SETTINGS > VCO MODEL : analogique (rampe courbee, liaison capacitive, tolerances) ou numerique pur
+    void setVcoAnalog (bool on) { vcoAnalog = on; }
+    void setVcoMs10 (bool on) { vcoMs10 = on; }
+    void setHpfK2 (bool on) { hpfK2 = on; }                    // v28 : HPF facon K-2 (sinon ancien HPF 12 dB/oct)
+    static constexpr int kHpfRev = 1;                          // Orage : Rev 1 (MS-20 d'origine, le plus sauvage)                // v28 : VCO MODEL = MS-10 (tables d'onde tirees des enregistrements du MS-10)          // SETTINGS > VCO MODEL : analogique (rampe courbee, liaison capacitive, tolerances) ou numerique pur
     void setParams (const SynthParams& p)
     {
         const int oldAssign = P.assign; const bool oldHold = P.hold != 0;
@@ -667,6 +704,16 @@ public:
                 if (gPhase[i] >= 1.f) { gPhase[i] -= std::floor (gPhase[i]); gSh[i] = rnd(); }
                 gCur[i] += (gSh[i] - gCur[i]) * slewCoef (P.lfo[i].slew, lfoHz[i], dt);          // S&H : marches lissees par SLEW
             }
+            if (P.character > 0.f || chWalkOn)                                    // v28 CHARACTER : potards qui ne restent pas en place (marches aleatoires lentes, ~0,2 Hz)
+            {
+                static const float amp[5] { 3.f, 4.f, 0.018f, 0.015f, 0.02f };   // derive (cents), VCO 2 (cents), cutoff, resonance, PW (en fraction de course)
+                chT += dt;
+                if (chT > 2.5f) { chT = 0.f; for (int k = 0; k < 5; ++k) chTarget[k] = amp[k] * P.character * rnd(); }
+                const float a = 1.f - std::exp (-dt * 0.8f);
+                chWalkOn = false;
+                for (int k = 0; k < 5; ++k) { chWalk[k] += (chTarget[k] - chWalk[k]) * a; if (std::fabs (chWalk[k]) > 1e-6f) chWalkOn = true; }
+                if (P.character <= 0.f) for (auto& t : chTarget) t = 0.f;
+            }
             for (int i = 0; i < kLanes; ++i)                                      // pistes de l'arpegiateur : marches ou glissando selon GLIDE
             {
                 const float sec = P.lane[i].glide * 0.6f;
@@ -710,7 +757,7 @@ private:
         bool active = false; int note = 60; float vel = 1.f; uint64_t age = 0;
         bool gated = false, raw = false; int slot = -1; float uniCents = 0.f, uniPan = 0.f, gainV = 1.f;
         sy::Env aenv, fenv, e2; float pitch = 60.f, ph1 = 0.f, ph2 = 0.f, prev1 = 0.f, prev2 = 0.f, fmT = 0.f;
-        sy::Hp hp; sy::Ms10 ms; sy::Cem3320 cem; sy::SemCkt sck; float pat = 0.f, patS = 0.f, nbend = 0.f, slide = 0.f, rndv = 0.f; float xPrev = 0.f, drvLp = 0.f; sy::OverVar osF, osD, osV; float dl1 = 0.f, dl2 = 0.f, ac1x = 0.f, ac1y = 0.f, ac2x = 0.f, ac2y = 0.f; sy::HalfBand<23> dsA; sy::HalfBand<15> dsB; bool cInit = false; float c0[20] {}; float lph[kLfos] {}, lfade[kLfos] {}, lsh[kLfos] {}, lcur[kLfos] {}; float envM[8] {};     // envM : modulation des enveloppes (bloc precedent)
+        sy::Hp hp; sy::HpK2 hk; sy::Ms10 ms; sy::Cem3320 cem; sy::SemCkt sck; float pat = 0.f, patS = 0.f, nbend = 0.f, slide = 0.f, rndv = 0.f; float xPrev = 0.f, drvLp = 0.f; sy::OverVar osF, osD, osV; float dl1 = 0.f, dl2 = 0.f, ac1x = 0.f, ac1y = 0.f, ac2x = 0.f, ac2y = 0.f; sy::HalfBand<23> dsA; sy::HalfBand<15> dsB; bool cInit = false; float c0[20] {}; float lph[kLfos] {}, lfade[kLfos] {}, lsh[kLfos] {}, lcur[kLfos] {}; float envM[8] {}; float chCents = 0.f, chGain = 1.f, chCut = 0.f;     // envM : modulation des enveloppes (bloc precedent)
     };
     static constexpr int kKeys = 16;
     struct Key { int note; float vel; bool phys; uint64_t t; };
@@ -718,7 +765,9 @@ private:
     int nKeys = 0, chordN = 4, chord[6] { 0, 4, 7, 11, 0, 0 };
     uint64_t stamp = 0;
     Voice voices[kVoices];
-    bool phaseFree = true, vcoAnalog = true;
+    bool phaseFree = true, vcoAnalog = true, vcoMs10 = false, hpfK2 = false;
+    float chWalk[5] {}, chTarget[5] {}, chT = 0.f; bool chWalkOn = false;      // v28 CHARACTER : derive et potards
+    ms10::Bank ms10Bank;
     float vCrv1[kVoices] {}, vCrv2[kVoices] {}, vPw1[kVoices] {}, vPw2[kVoices] {}, vLv1[kVoices] {}, vLv2[kVoices] {};
     SynthParams P;
     float fs = 44100.f, bpm = 120.f, wheel = 0.f, bend = 0.f, gPhase[kLfos] {}, gSh[kLfos] {}, gCur[kLfos] {};
@@ -790,6 +839,11 @@ private:
         else { v->pat = v->patS = 0.f; v->nbend = 0.f; v->slide = 0.f; }
         v->active = true; v->gated = true; v->raw = raw; v->slot = slot; v->note = note; v->vel = vel; v->age = ++counter;
         v->uniCents = cents; v->uniPan = pan; v->gainV = gain;
+        {   // v28 CHARACTER : la touche ne tombe jamais au meme endroit (contacts fatigues) ; a zero, rien ne change (le hasard n'est meme pas tire)
+            const float ch = P.character;
+            if (ch > 0.f) { v->chCents = ch * 7.f * rnd(); v->chGain = 1.f + ch * 0.09f * rnd(); v->chCut = ch * 0.025f * rnd(); }
+            else { v->chCents = 0.f; v->chGain = 1.f; v->chCut = 0.f; }
+        }
         v->pitch = glide ? (float) lastNote : (float) note;
         if (phaseFree && ! reuse) { v->ph1 = 0.5f * (rnd() + 1.f); v->ph2 = 0.5f * (rnd() + 1.f); }   // oscillateurs libres : chaque note demarre ailleurs dans le cycle (sinon : toujours au meme point)
         v->aenv.on(); v->fenv.on(); v->e2.on(); lastVel = vel;
@@ -968,13 +1022,14 @@ private:
         float vibD = P.vib + P.vibWheel * wheelV + P.vibAT * src[MsPolyAT];                // vibrato VCO1 : LFO 1, profondeur = potard + molette + aftertouch
         vibD = std::min (1.f, std::max (0.f, vibD));
         const float vibSt = vibD * vibD * 3.f * src[MsLfo1];                              // jusqu'a +/-3 demi-tons, courbe quadratique (reglage fin des petites profondeurs)
-        const float n1 = v.pitch + 12.f * (float) P.oct1 + bend + v.nbend + md[MdPitch] * 12.f + v.uniCents * 0.01f + vibSt;
-        const float n2 = v.pitch + 12.f * (float) P.oct2 + P.tune2 + P.fine2 * 0.01f + bend + v.nbend + md[MdPitch] * 12.f + md[MdPitch2] * 12.f + v.uniCents * 0.01f;
+        const float chP = (v.chCents + chWalk[0]) * 0.01f;                                // v28 CHARACTER : touche + derive lente (cents)
+        const float n1 = v.pitch + 12.f * (float) P.oct1 + bend + v.nbend + md[MdPitch] * 12.f + v.uniCents * 0.01f + vibSt + chP;
+        const float n2 = v.pitch + 12.f * (float) P.oct2 + P.tune2 + P.fine2 * 0.01f + bend + v.nbend + md[MdPitch] * 12.f + md[MdPitch2] * 12.f + v.uniCents * 0.01f + chP + chWalk[1] * 0.01f;
         // rapport de frequence entre les deux VCO (FM) : VCO2 suit VCO1 x rapport, la hauteur propre de VCO2 est ignoree
         // rapport FM : la hauteur du VCO 2 suit le VCO 1 selon le rapport, et OCTAVE / TUNE / FINE du VCO 2 se reglent toujours par-dessus
         const float n2r = P.fmRatio > 0 ? n1 + 12.f * std::log2 (kFmRatios[std::min (17, P.fmRatio)]) + 12.f * (float) P.oct2 + P.tune2 + P.fine2 * 0.01f + P.fmFine * 0.5f + md[MdPitch2] * 12.f : n2 + P.fmFine * 0.5f;
         const float f1 = 440.f * std::pow (2.f, (n1 - 69.f) / 12.f), f2 = 440.f * std::pow (2.f, (n2r - 69.f) / 12.f);
-        const float pw1 = std::min (0.95f, std::max (0.05f, P.pw1 + md[MdPw1] * 0.45f));
+        const float pw1 = std::min (0.95f, std::max (0.05f, P.pw1 + md[MdPw1] * 0.45f + chWalk[4]));
         const float pw2 = std::min (0.95f, std::max (0.05f, P.pw2 + md[MdPw2] * 0.45f));
         const float noiseA = std::min (1.f, std::max (0.f, P.noise + md[MdNoise])), lv1 = std::min (1.f, std::max (0.f, P.lvl1 + md[MdLvl1]));
         // enveloppe de profondeur FM : montee (ATT) puis descente exponentielle (DEC) depuis le debut de la note
@@ -987,16 +1042,18 @@ private:
 
         // ---- filtres
         const float kt = (v.pitch - 60.f) / 12.f * std::min (1.5f, std::max (0.f, P.keytrack + md[MdKeyTrack]));
-        const float hpfHz = 25.f * std::pow (600.f, std::min (1.f, std::max (0.f, P.hpf + md[MdHpf] * 0.5f)));
-        const float lpfOct = std::min (1.f, std::max (0.f, P.lpf + md[MdLpf] * 0.5f));
+        const float hpfX = std::min (1.f, std::max (0.f, P.hpf + md[MdHpf] * 0.5f + chWalk[2] * 0.7f));
+        const float hpfHz = 25.f * std::pow (600.f, hpfX);                                // 25 Hz .. 15 kHz (meme course pour le K-2 : les presets gardent leur reglage)
+        const float lpfOct = std::min (1.f, std::max (0.f, P.lpf + md[MdLpf] * 0.5f + v.chCut + chWalk[2]));
         float lpfHz = 25.f * std::pow (720.f, lpfOct) * std::pow (2.f, kt + fe * std::min (1.f, std::max (0.f, P.fltEnv + md[MdFltEnv] * 0.5f)) * 5.f);
         lpfHz = std::min (lpfHz, 0.45f * fs);
-        const float res = std::min (1.f, std::max (0.f, P.lpfRes + md[MdReso] * 0.5f));
+        const float res = std::min (1.f, std::max (0.f, P.lpfRes + md[MdReso] * 0.5f + chWalk[3]));
         const float hRes = std::min (1.f, std::max (0.f, P.hpfRes + md[MdHpfReso] * 0.5f));
         const float morph = std::min (1.f, std::max (0.f, P.semMorph + md[MdMorph] * 0.5f));
         const float gL = std::tan (3.14159265f * lpfHz / fs), gH = std::tan (3.14159265f * std::min (hpfHz, 0.45f * fs) / fs);
         const float kL = 2.f * std::pow (1.f - res, 1.35f) - 0.12f * res, kH = 2.f * std::pow (1.f - hRes, 1.5f) + 0.02f;
         const float kSem = 1.75f * std::pow (1.f - res, 1.3f) + 0.06f, kLad = 4.05f * res;
+        const float kK2 = sy::HpK2::kOf (hRes, kHpfRev), satK2 = sy::HpK2::satOf (hRes);
         const float foldA = std::min (1.f, std::max (0.f, P.fold + md[MdFold])), foldS = std::min (1.f, std::max (-1.f, P.foldSym + md[MdFoldSym]));
         const float drive = 1.f + std::min (1.f, std::max (0.f, P.drive + md[MdDrive])) * 5.f;
         const float drvC = 1.f - std::exp (-6.2831853f * 1200.f / fs), drvEmph = 4.5f * (drive - 1.f) / 5.f;      // emphase au-dessus de ~1,2 kHz, proportionnelle au drive
@@ -1007,6 +1064,8 @@ private:
         const float dt1 = f1 / fs, dt2 = f2 / fs;
         const int vi = (int) (&v - voices);
         const int facOsc = P.quality >= 2 ? 4 : 2;                                          // surechantillonnage des VCO
+        const int tb1 = ms10::Bank::tableFor (f1), tb2 = ms10::Bank::tableFor (f2);        // v28 : table MS-10 de la note jouee
+        const bool ms1 = vcoMs10 && P.wave1 <= 2 && ms10Bank.ready(), ms2 = vcoMs10 && P.wave2 <= 2 && ! P.sync && ms10Bank.ready();   // hard sync : VCO 2 garde le moteur classique (anti-repliement du saut)
         const float dt1s = dt1 / (float) facOsc, dt2s = dt2 / (float) facOsc, noiseK = 0.7f * std::sqrt ((float) facOsc);   // le bruit garde son niveau apres decimation
         const float acA = std::exp (-6.2831853f * 5.f / (fs * (float) facOsc));             // liaison capacitive des VCO analogiques (~5 Hz)
         // valeurs de controle : calculees une fois par bloc de 16 echantillons, puis INTERPOLEES echantillon par echantillon (pas de marches)
@@ -1069,9 +1128,12 @@ private:
                 }
                 v.ph2 += inc2; if (v.ph2 >= 1.f) v.ph2 -= std::floor (v.ph2);
                 auto wrapP = [] (float x) { return x - std::floor (x); };
-                const float pwT1 = vcoAnalog ? std::min (0.95f, std::max (0.05f, pw1 + vPw1[vi])) : pw1, pwT2 = vcoAnalog ? std::min (0.95f, std::max (0.05f, pw2 + vPw2[vi])) : pw2;
-                const float o1 = sy::osc (P.wave1, pm1 != 0.f ? wrapP (v.ph1 + pm1) : v.ph1, std::min (0.45f, inc1), pwT1);
-                const float o2 = sy::osc (P.wave2, pm2 != 0.f ? wrapP (v.ph2 + pm2) : v.ph2, std::min (0.45f, inc2), pwT2);
+                const float pwTol = vcoMs10 ? 0.25f : 1.f;                                 // MS-10 : largeur d'impulsion tres precise (trous du spectre a -45 dB, mesure)
+                const float pwT1 = vcoAnalog ? std::min (0.95f, std::max (0.05f, pw1 + pwTol * vPw1[vi])) : pw1, pwT2 = vcoAnalog ? std::min (0.95f, std::max (0.05f, pw2 + pwTol * vPw2[vi])) : pw2;
+                auto msOsc = [this] (int wave, int tb, float ph, float pw) { return wave == 0 ? ms10Bank.sawAt (tb, ph) : wave == 1 ? ms10Bank.pulseAt (tb, ph, pw) : ms10Bank.triAt (tb, ph); };
+                const float q1 = pm1 != 0.f ? wrapP (v.ph1 + pm1) : v.ph1, q2 = pm2 != 0.f ? wrapP (v.ph2 + pm2) : v.ph2;
+                const float o1 = ms1 ? msOsc (P.wave1, tb1, q1, pwT1) : sy::osc (P.wave1, q1, std::min (0.45f, inc1), pwT1);
+                const float o2 = ms2 ? msOsc (P.wave2, tb2, q2, pwT2) : sy::osc (P.wave2, q2, std::min (0.45f, inc2), pwT2);
                 if (P.fmWave == 0) { v.prev1 = o1; v.prev2 = o2; }
                 else                                                                  // modulateur dedie : sinus, triangle ou carre
                 {
@@ -1089,9 +1151,10 @@ private:
                 float o1n = o1;
                 if (vcoAnalog)                                                         // VCO analogique : forme, liaison capacitive (~5 Hz : le carre s'affaisse dans le grave), tolerances
                 {
-                    o1n = sy::analogShape (P.wave1, o1, vCrv1[vi]) * vLv1[vi]; o2c = sy::analogShape (P.wave2, o2c, vCrv2[vi]) * vLv2[vi];
-                    const float y1 = acA * (v.ac1y + o1n - v.ac1x); v.ac1x = o1n; v.ac1y = y1; o1n = y1;
-                    const float y2 = acA * (v.ac2y + o2c - v.ac2x); v.ac2x = o2c; v.ac2y = y2; o2c = y2;
+                    // MS-10 : la forme et la liaison capacitive sont deja dans les tables (mesurees) ; on garde les petites differences entre voix
+                    o1n = (ms1 ? o1 : sy::analogShape (P.wave1, o1, vCrv1[vi])) * vLv1[vi]; o2c = (ms2 ? o2c : sy::analogShape (P.wave2, o2c, vCrv2[vi])) * vLv2[vi];
+                    if (! ms1) { const float y1 = acA * (v.ac1y + o1n - v.ac1x); v.ac1x = o1n; v.ac1y = y1; o1n = y1; }
+                    if (! ms2) { const float y2 = acA * (v.ac2y + o2c - v.ac2x); v.ac2x = o2c; v.ac2y = y2; o2c = y2; }
                 }
                 const float o1e = v.dl1, o2e = v.dl2; v.dl1 = o1n; v.dl2 = o2c;
                 xs[ko] = o1e * lv1 + o2e * l2 + o1e * o2e * ringA * 1.4f + rnd() * noiseA * noiseK;
@@ -1100,7 +1163,7 @@ private:
             if (facOsc == 2) x = v.dsA.down (xs[0], xs[1]);
             else { const float h0 = v.dsB.down (xs[0], xs[1]); const float h1 = v.dsB.down (xs[2], xs[3]); x = v.dsA.down (h0, h1); }   // dans l'ordre (l'ordre d'evaluation des arguments n'est pas garanti)
             x = v.osF.run (x, facFx, [foldA, foldS] (float u) { return sy::fold (u, foldA, foldS); });      // wavefolder surechantillonne x4 (plus de repliement de spectre)
-            const float hp = v.hp.run (x * 0.7f, gH, kH);                  // HPF puis LPF, comme sur le MS20
+            const float hp = hpfK2 ? v.hk.run (x * 0.7f, gH, kK2, satK2) : v.hp.run (x * 0.7f, gH, kH);   // HPF puis LPF, comme sur le MS20 (v28 : K-2 Rev 1 par defaut, ancien HPF pour les projets d'avant)
             // DRIVE "shiny" : on accentue le haut du spectre AVANT la saturation (les graves gonflent moins, les harmoniques brillent), puis on rend le niveau
             v.drvLp += drvC * (hp - v.drvLp);
             const float hiPart = hp - v.drvLp;
@@ -1121,10 +1184,10 @@ private:
             }
             lp *= cc[19];
             const float a = P.envLink ? v.aenv.tick (fA2, fD2, fS2, fR2, fs) : v.aenv.tick (aA2, aD2, aS2, aR2, fs);   // LINK : le volume suit l'enveloppe FILTRE (au rythme audio)
-            const float y = lp * a * level * v.gainV * (0.35f + 0.65f * v.vel);
+            const float y = lp * a * level * v.gainV * v.chGain * (0.35f + 0.65f * v.vel);
             if (! (std::fabs (y) < 8.f))                                   // garde-fou : NaN, infini ou valeur folle -> on remet les etats a zero (jamais de bruit ni de blocage)
             {
-                v.hp = sy::Hp(); v.ms.reset(); v.cem.reset(); v.sck.reset(); v.drvLp = 0.f; v.xPrev = 0.f; v.prev1 = v.prev2 = 0.f; v.osF = sy::OverVar(); v.osD = sy::OverVar(); v.osV = sy::OverVar(); v.dsA = sy::HalfBand<23>(); v.dsB = sy::HalfBand<15>(); v.dl1 = v.dl2 = 0.f;
+                v.hp = sy::Hp(); v.hk = sy::HpK2(); v.ms.reset(); v.cem.reset(); v.sck.reset(); v.drvLp = 0.f; v.xPrev = 0.f; v.prev1 = v.prev2 = 0.f; v.osF = sy::OverVar(); v.osD = sy::OverVar(); v.osV = sy::OverVar(); v.dsA = sy::HalfBand<23>(); v.dsB = sy::HalfBand<15>(); v.dl1 = v.dl2 = 0.f;
                 if (! std::isfinite (v.ph1)) v.ph1 = 0.f;
                 if (! std::isfinite (v.ph2)) v.ph2 = 0.f;
                 continue;

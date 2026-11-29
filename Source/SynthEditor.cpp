@@ -831,9 +831,10 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
         };
     }
     {
-        auto* u = unit ("MIXER");
+        auto* u = unit ("MIXER  &  CHARACTER");
         auto* a = knob (*u, "s_lvl1", "VCO 1"); auto* b = knob (*u, "s_lvl2", "VCO 2"); auto* c = knob (*u, "s_noise", "NOISE"); auto* d = knob (*u, "s_master", "VOLUME");
-        u->layoutFn = [=] (juce::Rectangle<int> r) { place (r, { a, b, c, d }, 0, juce::jmin (96, r.getWidth() / 4)); };
+        auto* ch = knob (*u, "s_char", "CHARACTER");                                  // v28 : instabilite facon vieux MS-10 (0 = stable)
+        u->layoutFn = [=] (juce::Rectangle<int> r) { place (r, { a, b, c, d, ch }, 0, juce::jmin (80, r.getWidth() / 5)); };
     }
 
     // ---- 2. filtres : l'element central (index 3)
