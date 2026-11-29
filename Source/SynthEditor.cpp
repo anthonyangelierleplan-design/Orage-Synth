@@ -1251,18 +1251,19 @@ void MatrixDrawer::resized()
     }
 }
 
-// ================================================================ v30 : page MATRIX de la nouvelle interface
+// ================================================================ v30 : onglet MATRIX (nouvelle interface) : memes plaques que la page SYNTH
 namespace
 {
+// familles de sources : les couleurs des cables de l'ancienne patchbay
 juce::Colour srcColour (int s)
 {
-    if (s >= MsLfo1 && s <= MsLfo4) return juce::Colour (0xff4cc9e0);
-    if ((s >= MsMac1 && s <= MsMac4) || (s >= MsMac5 && s <= MsMac8)) return juce::Colour (0xffff8a2a);
-    if (s == MsEnv || s == MsAmpEnv) return juce::Colour (0xff7ed36b);
-    if (s == MsRandom) return juce::Colour (0xfff2d35b);
-    if (s >= MsArp1 && s <= MsArp8) return juce::Colour (0xffb48cff);
-    if (s > 0) return juce::Colour (0xffff6b9a);
-    return modern::dim;
+    if (s >= MsLfo1 && s <= MsLfo4) return juce::Colour (0xff3aa0d8);
+    if ((s >= MsMac1 && s <= MsMac4) || (s >= MsMac5 && s <= MsMac8)) return juce::Colour (0xffe3b23a);
+    if (s == MsEnv || s == MsAmpEnv) return juce::Colour (0xff53b86a);
+    if (s == MsRandom) return juce::Colour (0xffe6e4da);
+    if (s >= MsArp1 && s <= MsArp8) return juce::Colour (0xffc05ad8);
+    if (s > 0) return juce::Colour (0xffd8482a);
+    return look::print.withAlpha (0.45f);
 }
 int chipOfDst (int d)                                                   // filtres : 1 OSC, 2 FILTER, 3 FX, 4 ARP, 5 autres (ENV, LFO, OUTPUT)
 {
@@ -1283,6 +1284,10 @@ float rawOf (juce::AudioProcessorValueTreeState& a, const juce::String& id) { if
 void setReal (juce::AudioProcessorValueTreeState& a, const juce::String& id, float v) { if (auto* p = a.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); }
 juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
 juce::String slotId (int s, const char* what) { return "s_slot" + juce::String (s) + what; }
+juce::Font plain (float h) { return juce::Font (juce::FontOptions (h)); }
+juce::Colour ink() { return look::print; }
+juce::Colour inkDim() { return look::print.withAlpha (0.55f); }
+juce::Colour trimC() { return juce::Colour (look::T().trim); }
 
 // apercu d'une source : les LFO en direct (meme horloge que le moteur), les autres en icone
 void drawSrcCurve (juce::Graphics& g, juce::Rectangle<float> r, int s, const orage::Synth& syn, juce::AudioProcessorValueTreeState& a, juce::Colour col, float thick)
@@ -1297,10 +1302,8 @@ void drawSrcCurve (juce::Graphics& g, juce::Rectangle<float> r, int s, const ora
         const float now = syn.shownLive[i].load (std::memory_order_relaxed) ? syn.shownPh[i].load (std::memory_order_relaxed) : 1.f;
         for (int k = 0; k <= n; ++k)
         {
-            const float c = now - 2.f + 2.f * (float) k / (float) n;
-            float ph = c - std::floor (c);
-            float v = w == 4 ? std::sin (std::floor (c) * 12.9898f + 3.f) * 0.8f : orage::Synth::lfoWave (juce::jmin (ph, 0.9999f), w, 0.f);
-            add (k, v);
+            const float c = now - 2.f + 2.f * (float) k / (float) n, ph = c - std::floor (c);
+            add (k, w == 4 ? std::sin (std::floor (c) * 12.9898f + 3.f) * 0.8f : orage::Synth::lfoWave (juce::jmin (ph, 0.9999f), w, 0.f));
         }
     }
     else
@@ -1315,14 +1318,13 @@ void drawSrcCurve (juce::Graphics& g, juce::Rectangle<float> r, int s, const ora
             else if (s == MsRandom) v = std::sin (std::floor (u * 6.f) * 7.3f) * 0.8f;
             else if (s >= MsArp1 && s <= MsArp8) v = std::sin (std::floor (u * 8.f) * 2.1f + 0.4f) * 0.7f;
             else if (s > 0) v = 0.25f;                                                       // macros : une position fixe
-            else v = 0.f;
             add (k, v);
         }
-    g.setColour (col.withAlpha (0.2f)); g.strokePath (p, juce::PathStrokeType (thick * 2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (col); g.strokePath (p, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (col.withAlpha (0.25f)); g.strokePath (p, juce::PathStrokeType (thick * 2.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (col.brighter (0.25f)); g.strokePath (p, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
-// quantite d'une route en barre bipolaire : a droite = avant, a gauche = arriere, des deux cotes = BOTH ; aimant au zero, double-clic = 0
+// quantite d'une route : barre partant du centre (a droite = avant, a gauche = arriere, des deux cotes = BOTH) ; cran au zero, double-clic = 0
 struct AmtBar : public juce::Component
 {
     AmtBar (juce::AudioProcessorValueTreeState& a, const juce::String& p)
@@ -1335,15 +1337,16 @@ struct AmtBar : public juce::Component
     {
         const auto r = getLocalBounds().toFloat();
         const float cx = r.getCentreX(), cy = r.getCentreY(), half = (r.getWidth() - 8.f) * 0.5f;
-        g.setColour (juce::Colours::white.withAlpha (0.06f)); g.fillRoundedRectangle (r.getX() + 4.f, cy - 2.5f, r.getWidth() - 8.f, 5.f, 2.5f);
-        g.setColour (modern::dim.withAlpha (0.6f)); g.fillRect (cx - 0.5f, cy - 8.f, 1.f, 16.f);
+        g.setColour (juce::Colours::black.withAlpha (0.7f)); g.fillRoundedRectangle (r.getX() + 4.f, cy - 4.f, r.getWidth() - 8.f, 8.f, 3.f);
+        g.setColour (trimC().withAlpha (0.35f)); g.drawRoundedRectangle (r.getX() + 4.f, cy - 4.f, r.getWidth() - 8.f, 8.f, 3.f, 0.8f);
         const float v = amtV(); const int d = dirV();
         if (v > 0.0005f)
         {
-            g.setColour (col.withAlpha (d == 2 ? 0.75f : 1.f));
-            if (d != 1) g.fillRoundedRectangle (cx, cy - 4.f, v * half, 8.f, 3.f);
-            if (d != 0) g.fillRoundedRectangle (cx - v * half, cy - 4.f, v * half, 8.f, 3.f);
+            g.setColour (col.withAlpha (d == 2 ? 0.8f : 1.f));
+            if (d != 1) g.fillRoundedRectangle (cx, cy - 3.f, v * half, 6.f, 2.5f);
+            if (d != 0) g.fillRoundedRectangle (cx - v * half, cy - 3.f, v * half, 6.f, 2.5f);
         }
+        g.setColour (look::cvRing); g.fillRect (cx - 1.f, cy - 8.f, 2.f, 16.f);              // repere orange du cran, comme sur les potards
     }
     void mouseDown (const juce::MouseEvent& e) override { amt.beginGesture(); dir.beginGesture(); apply (e); }
     void mouseDrag (const juce::MouseEvent& e) override { apply (e); }
@@ -1359,8 +1362,25 @@ struct AmtBar : public juce::Component
     }
     juce::AudioProcessorValueTreeState& apvts; juce::String pre;
     juce::ParameterAttachment amt, dir;
-    juce::Colour col = modern::accent;
+    juce::Colour col = look::cvRing;
 };
+
+// geometrie commune d'une ligne de route (les en-tetes de colonnes s'y alignent)
+struct RowGeo { juce::Rectangle<int> num, src, bar, value, dst, dir, live, cross; };
+RowGeo rowGeo (int w, int h)
+{
+    RowGeo g;
+    g.num = { 4, 0, 30, h };
+    g.src = { 40, 5, 186, h - 10 };
+    g.cross = { w - 32, 0, 28, h };
+    g.live = { g.cross.getX() - 8 - 120, 5, 120, h - 10 };
+    g.dir = { g.live.getX() - 14 - 124, 5, 124, h - 10 };
+    g.dst = { g.dir.getX() - 10 - 214, 5, 214, h - 10 };
+    g.value = { g.dst.getX() - 12 - 66, 0, 66, h };
+    g.bar = { g.src.getRight() + 16, 4, g.value.getX() - 10 - (g.src.getRight() + 16), h - 8 };
+    return g;
+}
+constexpr int kRowH = 42;
 }
 
 struct MatrixPage::Row : public juce::Component
@@ -1370,7 +1390,7 @@ struct MatrixPage::Row : public juce::Component
         auto& a = page.proc.apvts;
         for (auto* cb : { &src, &dst, &dir }) { cb->setScrollWheelEnabled (false); addAndMakeVisible (*cb); }
         src.getProperties().set ("dot", true);
-        dir.addItemList ({ u8 ("forward \xe2\x86\x91"), u8 ("backward \xe2\x86\x93"), u8 ("both \xe2\x86\x95") }, 1);
+        dir.addItemList ({ "FORWARD", "BACKWARD", "BOTH" }, 1);
         fillGrouped (src, srcFamilies(), kModSrcNames);
         fillGrouped (dst, dstFamilies(), kModDstNames);
         srcAtt = std::make_unique<IdComboAttachment> (a, pre + "Src", src);
@@ -1383,47 +1403,47 @@ struct MatrixPage::Row : public juce::Component
     int dstV() const { return juce::roundToInt (rawOf (page.proc.apvts, pre + "Dst")); }
     void refresh()
     {
-        const auto c = srcColour (srcV());
-        src.setColour (juce::ComboBox::textColourId, srcV() > 0 ? c : modern::dim);
-        dst.setColour (juce::ComboBox::textColourId, dstV() > 0 ? modern::text : modern::dim);
-        dir.setColour (juce::ComboBox::textColourId, modern::dim);
-        bar.col = c;
+        src.setColour (juce::ComboBox::textColourId, srcV() > 0 ? srcColour (srcV()).brighter (0.3f) : inkDim());
+        dst.setColour (juce::ComboBox::textColourId, dstV() > 0 ? ink() : inkDim());
+        bar.col = srcColour (srcV());
         bar.repaint();
     }
-    juce::Rectangle<int> valueR, liveR, crossR;
     void resized() override
     {
-        const int w = getWidth(), h = getHeight();
-        src.setBounds (46, 5, 186, h - 10);
-        crossR = { w - 34, 0, 28, h };
-        liveR = { crossR.getX() - 8 - 120, 6, 120, h - 12 };
-        dir.setBounds (liveR.getX() - 14 - 124, 5, 124, h - 10);
-        dst.setBounds (dir.getX() - 10 - 214, 5, 214, h - 10);
-        valueR = { dst.getX() - 12 - 66, 0, 66, h };
-        bar.setBounds (src.getRight() + 16, 4, valueR.getX() - 10 - (src.getRight() + 16), h - 8);
+        const auto g = rowGeo (getWidth(), getHeight());
+        src.setBounds (g.src); dst.setBounds (g.dst); dir.setBounds (g.dir); bar.setBounds (g.bar);
     }
     void paint (juce::Graphics& g) override
     {
-        const auto b = getLocalBounds().toFloat().reduced (0.f, 2.f);
-        g.setColour (slot % 2 ? modern::panelHi : modern::panelHi.darker (0.18f)); g.fillRoundedRectangle (b, 6.f);
-        g.setFont (modern::font (12.f, false)); g.setColour (modern::dim);
-        g.drawText (juce::String (slot), 8, 0, 30, getHeight(), juce::Justification::centred, false);
+        const auto geo = rowGeo (getWidth(), getHeight());
+        drawWell (g, getLocalBounds().toFloat().reduced (0.f, 1.5f));
+        g.setFont (bold (11.f)); g.setColour (inkDim());
+        g.drawText (juce::String (slot), geo.num, juce::Justification::centred, false);
         const float v = rawOf (page.proc.apvts, pre + "Amt"); const int d = juce::roundToInt (rawOf (page.proc.apvts, pre + "Dir"));
         const int pc = juce::roundToInt (v * 100.f);
-        g.setFont (modern::font (13.f, false)); g.setColour (srcV() > 0 && dstV() > 0 ? modern::text : modern::dim);
-        g.drawText ((pc == 0 ? juce::String ("0") : (d == 0 ? "+" : d == 1 ? "-" : u8 ("\xc2\xb1")) + juce::String (pc)) + " %", valueR, juce::Justification::centredRight, false);
-        if (srcV() > 0) drawSrcCurve (g, liveR.toFloat(), srcV(), page.proc.synth, page.proc.apvts, srcColour (srcV()), 1.5f);
-        else { g.setFont (modern::font (11.f, false)); g.setColour (modern::dim.withAlpha (0.7f)); g.drawText ("new route", liveR, juce::Justification::centred, false); }
-        if (srcV() > 0 || dstV() > 0) modern::drawCross (g, crossR.toFloat().getCentre(), modern::dim);
+        g.setFont (bold (12.f)); g.setColour (srcV() > 0 && dstV() > 0 ? ink() : inkDim());
+        g.drawText ((pc == 0 ? juce::String ("0") : (d == 0 ? "+" : d == 1 ? "-" : u8 ("\xc2\xb1")) + juce::String (pc)) + " %", geo.value, juce::Justification::centredRight, false);
+        const auto lr = geo.live.toFloat();
+        g.setColour (juce::Colour (0xff040404)); g.fillRoundedRectangle (lr, 4.f);
+        g.setColour (trimC().withAlpha (0.3f)); g.drawRoundedRectangle (lr.reduced (0.5f), 4.f, 0.8f);
+        if (srcV() > 0) drawSrcCurve (g, lr.reduced (4.f, 3.f), srcV(), page.proc.synth, page.proc.apvts, srcColour (srcV()), 1.4f);
+        else { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText ("NEW ROUTE", geo.live, juce::Justification::centred, false); }
+        if (srcV() > 0 || dstV() > 0)
+        {
+            const auto c = geo.cross.toFloat().getCentre();
+            g.setColour (look::cvRing.withAlpha (0.95f));
+            g.drawLine (c.x - 4.5f, c.y - 4.5f, c.x + 4.5f, c.y + 4.5f, 2.f); g.drawLine (c.x + 4.5f, c.y - 4.5f, c.x - 4.5f, c.y + 4.5f, 2.f);
+        }
     }
     void paintOverChildren (juce::Graphics& g) override
-    {
-        g.setColour (srcColour (srcV()));
-        g.fillEllipse ((float) src.getX() + 10.f, (float) src.getBounds().getCentreY() - 4.f, 8.f, 8.f);
+    {   // pastille de la source : une petite fiche de cable
+        const auto c = juce::Point<float> ((float) src.getX() + 13.f, (float) src.getBounds().getCentreY());
+        g.setColour (juce::Colours::black.withAlpha (0.6f)); g.fillEllipse (c.x - 5.5f, c.y - 5.5f, 11.f, 11.f);
+        g.setColour (srcColour (srcV())); g.drawEllipse (c.x - 4.f, c.y - 4.f, 8.f, 8.f, 2.f);
     }
     void mouseUp (const juce::MouseEvent& e) override
     {
-        if (crossR.contains (e.getPosition()) && (srcV() > 0 || dstV() > 0))                 // effacer la route
+        if (rowGeo (getWidth(), getHeight()).cross.contains (e.getPosition()) && (srcV() > 0 || dstV() > 0))     // effacer la route
         {
             auto& a = page.proc.apvts;
             setReal (a, pre + "Src", 0.f); setReal (a, pre + "Dst", 0.f); setReal (a, pre + "Amt", 0.f); setReal (a, pre + "Dir", 0.f);
@@ -1436,6 +1456,19 @@ struct MatrixPage::Row : public juce::Component
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> dirAtt;
 };
 
+struct MatrixPage::Heads : public juce::Component
+{
+    Heads() { setInterceptsMouseClicks (false, false); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto geo = rowGeo (getWidth(), kRowH);
+        g.setFont (bold (9.5f)); g.setColour (inkDim());
+        auto col = [&] (const char* t, juce::Rectangle<int> r, juce::Justification j = juce::Justification::centredLeft) { g.drawText (t, r.getX() + 4, 0, r.getWidth(), getHeight(), j, false); };
+        col ("#", geo.num.withX (0), juce::Justification::centred);
+        col ("SOURCE", geo.src); col ("AMOUNT", geo.bar); col ("DESTINATION", geo.dst); col ("DIRECTION", geo.dir); col ("LIVE", geo.live);
+    }
+};
+
 struct MatrixPage::Tile : public juce::Component
 {
     Tile (MatrixPage& p, int s, const char* nm) : page (p), src (s), name (nm) {}
@@ -1445,11 +1478,11 @@ struct MatrixPage::Tile : public juce::Component
         const auto b = getLocalBounds().toFloat().reduced (1.f);
         const bool sel = isLfo() && page.selectedLfo() == src - MsLfo1;
         const auto col = srcColour (src);
-        g.setColour (modern::panelHi.darker (0.25f)); g.fillRoundedRectangle (b, 7.f);
-        g.setColour (sel ? col : modern::line); g.drawRoundedRectangle (b, 7.f, sel ? 1.6f : 1.f);
-        g.setFont (modern::font (12.f)); g.setColour (sel ? col : modern::text);
-        g.drawText (name, 9, 6, getWidth() - 14, 14, juce::Justification::centredLeft, false);
-        drawSrcCurve (g, { 9.f, 26.f, b.getWidth() - 16.f, b.getHeight() - 50.f }, src, page.proc.synth, page.proc.apvts, col, 1.6f);
+        drawWell (g, b);
+        if (sel) { g.setColour (juce::Colour (look::T().led)); g.drawRoundedRectangle (b.reduced (0.5f), 3.f, 1.6f); }
+        g.setFont (bold (11.f)); g.setColour (sel ? juce::Colour (look::T().led).brighter (0.3f) : ink());
+        g.drawText (name, 8, 5, getWidth() - 12, 14, juce::Justification::centredLeft, false);
+        drawSrcCurve (g, { 8.f, 24.f, b.getWidth() - 14.f, b.getHeight() - 46.f }, src, page.proc.synth, page.proc.apvts, col, 1.5f);
         int routes = 0;
         for (int s = 1; s <= kSlots; ++s) if (juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Src"))) == src && juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dst"))) > 0) ++routes;
         juce::String foot;
@@ -1462,41 +1495,111 @@ struct MatrixPage::Tile : public juce::Component
             if (routes > 0) foot << u8 (" \xc2\xb7 ") << routes << (routes > 1 ? " routes" : " route");
         }
         else foot = routes > 0 ? juce::String (routes) + (routes > 1 ? " routes" : " route") : u8 ("\xe2\x80\x94");
-        g.setFont (modern::font (10.5f, false)); g.setColour (modern::dim);
-        g.drawText (foot, 9, getHeight() - 20, getWidth() - 14, 14, juce::Justification::centredLeft, false);
+        g.setFont (plain (10.f)); g.setColour (trimC());
+        g.drawText (foot, 8, getHeight() - 19, getWidth() - 12, 14, juce::Justification::centredLeft, false);
     }
     void mouseUp (const juce::MouseEvent&) override { if (isLfo()) page.selectLfo (src - MsLfo1); }
     MatrixPage& page; int src; juce::String name;
 };
 
+// routes du LFO choisi, en etiquettes
+struct MatrixPage::RouteTags : public juce::Component
+{
+    explicit RouteTags (MatrixPage& p) : page (p) { setInterceptsMouseClicks (false, false); }
+    void paint (juce::Graphics& g) override
+    {
+        int x = 0;
+        g.setFont (bold (10.f));
+        const auto col = srcColour (MsLfo1);
+        bool any = false;
+        for (int s = 1; s <= kSlots; ++s)
+        {
+            if (juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Src"))) != MsLfo1 + page.selectedLfo()) continue;
+            const int d = juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dst")));
+            if (d <= 0) continue;
+            const int dirv = juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dir")));
+            const int pc = juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Amt")) * 100.f);
+            const auto t = juce::String (kModDstNames[d]) + "  " + (dirv == 0 ? "+" : dirv == 1 ? "-" : u8 ("\xc2\xb1")) + juce::String (pc) + " %";
+            const int tw = juce::GlyphArrangement::getStringWidthInt (bold (10.f), t) + 16;
+            if (x + tw > getWidth()) break;
+            g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillRoundedRectangle ((float) x, 1.f, (float) tw, (float) getHeight() - 2.f, 4.f);
+            g.setColour (col.withAlpha (0.8f)); g.drawRoundedRectangle ((float) x + 0.5f, 1.5f, (float) tw - 1.f, (float) getHeight() - 3.f, 4.f, 1.f);
+            g.setColour (col.brighter (0.35f)); g.drawText (t, x, 0, tw, getHeight(), juce::Justification::centred, false);
+            x += tw + 6; any = true;
+        }
+        if (! any) { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText ("no route yet : pick LFO " + juce::String (page.selectedLfo() + 1) + " as a source above", getLocalBounds(), juce::Justification::centredLeft, false); }
+    }
+    MatrixPage& page;
+};
+
 MatrixPage::MatrixPage (OrageAudioProcessor& p) : proc (p)
 {
-    getProperties().set ("modernZone", true);
+    getProperties().set ("modernZone", true);                                // les potards affichent leur valeur
+    auto mkUnit = [this] (const juce::String& t) { units.push_back (std::make_unique<ModuleUnit> (nullptr, -1, t, 100, true)); addAndMakeVisible (*units.back()); return units.back().get(); };
+    uMx = mkUnit ("MODULATION MATRIX"); uSrc = mkUnit ("MODULATION SOURCES"); uLfo = mkUnit ("LFO 1"); uMac = mkUnit ("MACROS");
+
+    heads = std::make_unique<Heads>(); uMx->addAndMakeVisible (*heads);
     rowView.setViewedComponent (&rowHolder, false);
     rowView.setScrollBarsShown (true, false);
     rowView.setScrollBarThickness (8);
-    addAndMakeVisible (rowView);
+    uMx->addAndMakeVisible (rowView);
     for (int s = 1; s <= kSlots; ++s) { rows.push_back (std::make_unique<Row> (*this, s)); rowHolder.addChildComponent (*rows.back()); }
     const char* names[] { "ALL", "OSC", "FILTER", "FX", "ARP", "OTHER" };
     for (int k = 0; k < 6; ++k)
     {
         auto* b = chips.add (new juce::TextButton (names[k]));
         b->setClickingTogglesState (true); b->setRadioGroupId (7171);
-        b->onClick = [this, k] { filter = k; sig = {}; layoutRows(); repaint(); };
-        addAndMakeVisible (*b);
+        b->onClick = [this, k] { filter = k; sig = {}; layoutRows(); };
+        uMx->addAndMakeVisible (*b);
     }
     chips[0]->setToggleState (true, juce::dontSendNotification);
+    uMx->layoutFn = [this] (juce::Rectangle<int> r)
+    {
+        int cx = r.getRight();
+        for (int k = chips.size() - 1; k >= 0; --k) { const int cw = k == 2 ? 74 : (k == 5 ? 70 : 56); cx -= cw; chips[k]->setBounds (cx, r.getY() + 2, cw, 24); cx -= 4; }
+        heads->setBounds (r.getX(), r.getY() + 30, r.getWidth() - 8, 16);
+        rowView.setBounds (r.getX(), r.getY() + 48, r.getWidth(), r.getHeight() - 50);
+        layoutRows();
+    };
+
     const struct { int s; const char* n; } t[] { { MsLfo1, "LFO 1" }, { MsLfo2, "LFO 2" }, { MsLfo3, "LFO 3" }, { MsLfo4, "LFO 4" },
                                                  { MsEnv, "ENV FLT" }, { MsVel, "VELOCITY" }, { MsWheel, "WHEEL" }, { MsChanAT, "AFTERTOUCH" } };
-    for (const auto& x : t) { tiles.push_back (std::make_unique<Tile> (*this, x.s, x.n)); addAndMakeVisible (*tiles.back()); }
+    for (const auto& x : t) { tiles.push_back (std::make_unique<Tile> (*this, x.s, x.n)); uSrc->addAndMakeVisible (*tiles.back()); }
+    uSrc->layoutFn = [this] (juce::Rectangle<int> r)
+    {
+        const int tw = (r.getWidth() - 3 * 8) / 4, th = (r.getHeight() - 8) / 2;
+        for (size_t k = 0; k < tiles.size(); ++k) tiles[k]->setBounds (r.getX() + (int) (k % 4) * (tw + 8), r.getY() + (int) (k / 4) * (th + 8), tw, th);
+    };
+
+    tags = std::make_unique<RouteTags> (*this); uLfo->addAndMakeVisible (*tags);
+    lfoSync = std::make_unique<juce::ComboBox>(); lfoSync->setScrollWheelEnabled (false);
+    for (int d = 0; d < 14; ++d) lfoSync->addItem (kLfoDivNames[d], d + 1);
+    uLfo->addAndMakeVisible (*lfoSync);
+    retrig = std::make_unique<LedToggle>(); retrig->setButtonText ("RETRIG");
+    uLfo->addAndMakeVisible (*retrig);
+    uLfo->layoutFn = [this] (juce::Rectangle<int> r)
+    {
+        const int rx = r.getRight() - 186;
+        tags->setBounds (r.getX(), r.getY(), rx - 12 - r.getX(), 22);
+        if (lfoView != nullptr) lfoView->setBounds (r.getX(), r.getY() + 30, rx - 12 - r.getX(), r.getHeight() - 32);
+        for (size_t k = 0; k < lfoKnobs.size(); ++k) lfoKnobs[k]->setBounds (rx + (int) (k % 2) * 93, r.getY() + (int) (k / 2) * 98, 92, 96);
+        lfoSync->setBounds (rx + 4, r.getBottom() - 62, 178, 26);
+        retrig->setBounds (rx + 4, r.getBottom() - 32, 178, 30);
+    };
+
     for (int m = 1; m <= kMacros; ++m)
     {
         auto k = std::make_unique<KnobUnit> (proc.apvts, "s_m" + juce::String (m), "MACRO " + juce::String (m), "0", "10");
         const int cc = 15 + m;
         k->valueText = [cc] (double) { return "CC " + juce::String (cc); };                // Hydrasynth : macro 1 = CC 16 ... macro 8 = CC 23
-        addAndMakeVisible (*k);
+        uMac->addAndMakeVisible (*k);
         macroKnobs.push_back (std::move (k));
     }
+    uMac->layoutFn = [this] (juce::Rectangle<int> r)
+    {
+        const int mw = r.getWidth() / 4, mh = r.getHeight() / 2;
+        for (size_t k = 0; k < macroKnobs.size(); ++k) macroKnobs[k]->setBounds (r.getX() + (int) (k % 4) * mw, r.getY() + (int) (k / 4) * mh, mw, mh);
+    };
     selectLfo (0);
     startTimerHz (30);
 }
@@ -1507,12 +1610,12 @@ void MatrixPage::selectLfo (int i)
 {
     selLfo = juce::jlimit (0, kLfos - 1, i);
     const juce::String pre ("s_l" + juce::String (selLfo + 1));
-    if (lfoView != nullptr) removeChildComponent (lfoView.get());
-    for (auto& k : lfoKnobs) removeChildComponent (k.get());
+    if (lfoView != nullptr) uLfo->removeChildComponent (lfoView.get());
+    for (auto& k : lfoKnobs) uLfo->removeChildComponent (k.get());
     lfoKnobs.clear(); syncAtt.reset(); retrigAtt.reset();
     lfoView = std::make_unique<LfoView> (proc.apvts, pre + "Wave", pre + "Slew", &proc.synth, selLfo);
-    addAndMakeVisible (*lfoView);
-    auto mkK = [&] (const juce::String& id, const char* txt) { lfoKnobs.push_back (std::make_unique<KnobUnit> (proc.apvts, id, txt, "0", "10")); addAndMakeVisible (*lfoKnobs.back()); return lfoKnobs.back().get(); };
+    uLfo->addAndMakeVisible (*lfoView);
+    auto mkK = [&] (const juce::String& id, const char* txt) { lfoKnobs.push_back (std::make_unique<KnobUnit> (proc.apvts, id, txt, "0", "10")); uLfo->addAndMakeVisible (*lfoKnobs.back()); return lfoKnobs.back().get(); };
     auto* rate = mkK (pre + "Rate", "RATE");
     auto& ap = proc.apvts;
     rate->valueText = [&ap, pre] (double v)
@@ -1523,23 +1626,15 @@ void MatrixPage::selectLfo (int i)
         return juce::String (hz, hz < 10.0 ? 2 : (hz < 100.0 ? 1 : 0)) + " Hz";
     };
     auto* wave = mkK (pre + "Wave", "WAVE");
-    wave->setChoices ({ "SINE", "TRI", "SAW", "SQUARE", "S&H" });
+    wave->setChoices ({ "SIN", "TRI", "SAW", "SQR", "S&H" });
     mkK (pre + "Slew", "SLEW");
     auto* fade = mkK (pre + "Fade", "FADE");
     fade->valueText = [] (double v) { return juce::String (v * 4.0, 1) + " s"; };
-    if (lfoSync == nullptr)
-    {
-        lfoSync = std::make_unique<juce::ComboBox>(); lfoSync->setScrollWheelEnabled (false);
-        for (int d = 0; d < 14; ++d) lfoSync->addItem (kLfoDivNames[d], d + 1);
-        addAndMakeVisible (*lfoSync);
-        retrig = std::make_unique<LedToggle>(); retrig->setButtonText ("RETRIG");
-        addAndMakeVisible (*retrig);
-    }
     syncAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, pre + "Sync", *lfoSync);
     retrigAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, pre + "Trig", *retrig);
+    uLfo->title = "LFO " + juce::String (selLfo + 1);
+    uLfo->resized(); uLfo->repaint();
     for (auto& t : tiles) t->repaint();
-    resized();
-    repaint();
 }
 
 juce::String MatrixPage::rowSignature() const
@@ -1565,10 +1660,12 @@ void MatrixPage::layoutRows()
         if (show) vis.push_back (r.get());
     }
     if (empty != nullptr) { empty->setVisible (true); vis.push_back (empty); }
-    const int rh = 44, w = rowView.getMaximumVisibleWidth();
-    rowHolder.setSize (w, juce::jmax (1, (int) vis.size() * rh));
-    for (size_t k = 0; k < vis.size(); ++k) { vis[k]->setBounds (0, (int) k * rh, w, rh - 2); vis[k]->refresh(); }
+    const int w = rowView.getMaximumVisibleWidth();
+    rowHolder.setSize (w, juce::jmax (1, (int) vis.size() * kRowH));
+    for (size_t k = 0; k < vis.size(); ++k) { vis[k]->setBounds (0, (int) k * kRowH, w, kRowH - 2); vis[k]->refresh(); }
     sig = rowSignature();
+    const juce::String t = "MODULATION MATRIX   " + juce::String (used) + " / " + juce::String (kSlots) + " USED";
+    if (uMx->title != t) { uMx->title = t; uMx->repaint(); }
 }
 
 void MatrixPage::timerCallback()
@@ -1576,104 +1673,32 @@ void MatrixPage::timerCallback()
     if (! isShowing()) return;
     ++tick;
     for (auto& t : tiles) if (t->isLfo()) t->repaint();
-    if (lfoView != nullptr) lfoView->repaint();
-    for (auto& r : rows) if (r->isVisible() && r->srcV() >= MsLfo1 && r->srcV() <= MsLfo4) r->repaint (r->liveR);
+    for (auto& r : rows) if (r->isVisible() && r->srcV() >= MsLfo1 && r->srcV() <= MsLfo4) r->repaint (rowGeo (r->getWidth(), r->getHeight()).live);
     if (tick % 3 == 0)
     {
-        if (rowSignature() != sig) { layoutRows(); repaint(); }
-        for (auto& r : rows) if (r->isVisible()) r->refresh();
-        repaint (lfoR.withHeight (40));
+        if (rowSignature() != sig) layoutRows();
+        for (auto& r : rows) if (r->isVisible()) { r->refresh(); r->repaint(); }
+        tags->repaint();
         if (tick % 15 == 0) for (auto& t : tiles) if (! t->isLfo()) t->repaint();
     }
 }
 
 void MatrixPage::resized()
 {
-    const int W = getWidth(), H = getHeight(), botH = 300;
-    topR = { 8, 8, W - 16, H - 16 - botH - 10 };
-    const int by = topR.getBottom() + 10, bh = H - 8 - by;
-    srcR = { 8, by, 440, bh };
-    lfoR = { srcR.getRight() + 10, by, 560, bh };
-    macR = { lfoR.getRight() + 10, by, W - 8 - (lfoR.getRight() + 10), bh };
-    int cx = topR.getRight() - 14;
-    for (int k = chips.size() - 1; k >= 0; --k) { const int cw = k == 0 ? 52 : (k == 2 ? 70 : (k == 5 ? 66 : 50)); cx -= cw; chips[k]->setBounds (cx, topR.getY() + 12, cw, 24); cx -= 6; }
-    rowView.setBounds (topR.getX() + 12, topR.getY() + 68, topR.getWidth() - 24, topR.getHeight() - 76);
-    layoutRows();
-    {   // sources : 4 x 2 tuiles
-        const int gx = srcR.getX() + 12, gy = srcR.getY() + 40, gw = srcR.getWidth() - 24, gh = srcR.getHeight() - 52;
-        const int tw = (gw - 3 * 8) / 4, th = (gh - 8) / 2;
-        for (size_t k = 0; k < tiles.size(); ++k) tiles[k]->setBounds (gx + (int) (k % 4) * (tw + 8), gy + (int) (k / 4) * (th + 8), tw, th);
-    }
-    {   // LFO choisi : ecran + 4 potards + synchro / retrig
-        const int rx = lfoR.getRight() - 196;
-        if (lfoView != nullptr) lfoView->setBounds (lfoR.getX() + 14, lfoR.getY() + 46, rx - 12 - (lfoR.getX() + 14), lfoR.getHeight() - 60);
-        for (size_t k = 0; k < lfoKnobs.size(); ++k) lfoKnobs[k]->setBounds (rx + (int) (k % 2) * 92, lfoR.getY() + 40 + (int) (k / 2) * 92, 90, 90);
-        if (lfoSync != nullptr) lfoSync->setBounds (rx + 4, lfoR.getBottom() - 70, 176, 26);
-        if (retrig != nullptr) retrig->setBounds (rx + 4, lfoR.getBottom() - 38, 176, 28);
-    }
-    {   // macros : 4 x 2
-        const int mw = (macR.getWidth() - 24) / 4, mh = (macR.getHeight() - 44) / 2;
-        for (size_t k = 0; k < macroKnobs.size(); ++k) macroKnobs[k]->setBounds (macR.getX() + 12 + (int) (k % 4) * mw, macR.getY() + 38 + (int) (k / 4) * mh, mw, mh);
-    }
+    const int W = getWidth(), H = getHeight(), gap = 8, botH = 296;
+    uMx->fullHeight = H - botH - gap;
+    uMx->setBounds (10, 0, W - 20, uMx->fullHeight);
+    const int by = uMx->getBottom() + gap, bh = H - by;
+    const int srcW = 440, lfoW = 600;
+    for (auto* u : { uSrc, uLfo, uMac }) u->fullHeight = bh;
+    uSrc->setBounds (10, by, srcW, bh);
+    uLfo->setBounds (uSrc->getRight() + gap, by, lfoW, bh);
+    uMac->setBounds (uLfo->getRight() + gap, by, W - 10 - (uLfo->getRight() + gap), bh);
+    paintFacade (tex, W, H, false);
 }
 
-void MatrixPage::paint (juce::Graphics& g)
-{
-    g.fillAll (modern::bg);
-    auto box = [&] (juce::Rectangle<int> r) { g.setColour (modern::panel); g.fillRoundedRectangle (r.toFloat(), 10.f); g.setColour (modern::line); g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 10.f, 1.f); };
-    for (auto r : { topR, srcR, lfoR, macR }) box (r);
-    // titre de la matrice
-    g.setColour (modern::accent); g.fillRect (topR.getX() + 16, topR.getY() + 23, 18, 2);
-    g.setColour (modern::text); g.setFont (modern::font (16.f));
-    g.drawText ("MODULATION MATRIX", topR.getX() + 42, topR.getY() + 12, 260, 24, juce::Justification::centredLeft, false);
-    g.setColour (modern::dim); g.setFont (modern::font (11.f, false));
-    g.drawText (juce::String (kSlots) + u8 (" slots \xc2\xb7 ") + juce::String (used) + " used", topR.getX() + 230, topR.getY() + 12, 200, 24, juce::Justification::centredLeft, false);
-    {   // en-tetes de colonnes (alignes sur une ligne)
-        const Row* r = nullptr;
-        for (auto& x : rows) if (x->isVisible()) { r = x.get(); break; }
-        const int ox = rowView.getX(), y = topR.getY() + 46;
-        g.setFont (modern::font (10.f)); g.setColour (modern::dim);
-        auto col = [&] (const char* t, int x, int w, juce::Justification j = juce::Justification::centredLeft) { g.drawText (t, ox + x, y, w, 16, j, false); };
-        col ("#", 8, 30, juce::Justification::centred);
-        if (r != nullptr)
-        {
-            col ("SOURCE", r->src.getX() + 6, 120);
-            col ("AMOUNT", r->bar.getX(), 120);
-            col ("DESTINATION", r->dst.getX() + 6, 160);
-            col ("DIRECTION", r->dir.getX() + 6, 120);
-            col ("LIVE", r->liveR.getX(), 80);
-        }
-    }
-    // sources
-    g.setColour (modern::text); g.setFont (modern::font (14.f));
-    g.drawText ("MODULATION", srcR.getX() + 14, srcR.getY() + 10, 140, 20, juce::Justification::centredLeft, false);
-    g.setColour (modern::dim); g.setFont (modern::font (10.5f, false));
-    g.drawText ("click an LFO to edit it", srcR.getX() + 124, srcR.getY() + 10, 200, 20, juce::Justification::centredLeft, false);
-    // LFO choisi + ses routes
-    g.setColour (srcColour (MsLfo1)); g.setFont (modern::font (14.f));
-    g.drawText ("LFO " + juce::String (selLfo + 1), lfoR.getX() + 14, lfoR.getY() + 10, 60, 20, juce::Justification::centredLeft, false);
-    {
-        int x = lfoR.getX() + 76;
-        g.setFont (modern::font (10.5f));
-        for (int s = 1; s <= kSlots && x < lfoR.getRight() - 120; ++s)
-        {
-            if (juce::roundToInt (rawOf (proc.apvts, slotId (s, "Src"))) != MsLfo1 + selLfo) continue;
-            const int d = juce::roundToInt (rawOf (proc.apvts, slotId (s, "Dst")));
-            if (d <= 0) continue;
-            const int dirv = juce::roundToInt (rawOf (proc.apvts, slotId (s, "Dir")));
-            const int pc = juce::roundToInt (rawOf (proc.apvts, slotId (s, "Amt")) * 100.f);
-            const auto t = juce::String (kModDstNames[d]) + "  " + (dirv == 0 ? "+" : dirv == 1 ? "-" : u8 ("\xc2\xb1")) + juce::String (pc) + " %";
-            const int tw = juce::GlyphArrangement::getStringWidthInt (modern::font (10.5f), t) + 16;
-            g.setColour (srcColour (MsLfo1).withAlpha (0.14f)); g.fillRoundedRectangle ((float) x, (float) lfoR.getY() + 10.f, (float) tw, 20.f, 4.f);
-            g.setColour (srcColour (MsLfo1)); g.drawText (t, x, lfoR.getY() + 10, tw, 20, juce::Justification::centred, false);
-            x += tw + 6;
-        }
-    }
-    g.setColour (modern::text); g.setFont (modern::font (14.f));
-    g.drawText ("MACROS", macR.getX() + 14, macR.getY() + 10, 120, 20, juce::Justification::centredLeft, false);
-    g.setColour (modern::dim); g.setFont (modern::font (10.5f, false));
-    g.drawText ("Hydrasynth CC 16 - 23", macR.getX() + 84, macR.getY() + 10, 200, 20, juce::Justification::centredLeft, false);
-}
+void MatrixPage::paint (juce::Graphics& g) { g.drawImageAt (tex, 0, 0); }
+void MatrixPage::rebuild() { paintFacade (tex, getWidth(), getHeight(), false); repaint(); for (auto& u : units) u->repaint(); }
 
 // ---------------------------------------------------------------- fenetre : onglets (synthe) + mise a l'echelle
 
@@ -1694,7 +1719,7 @@ SynthEditor::SynthEditor (OrageAudioProcessor& p)
     content.addAndMakeVisible (wood);
 #endif
     content.addAndMakeVisible (fx);
-    fx.onThemeChanged = [this] { if (synthPanel != nullptr) synthPanel->rebuild(); if (arpPanel != nullptr) arpPanel->rebuild(); repaint(); };
+    fx.onThemeChanged = [this] { if (synthPanel != nullptr) synthPanel->rebuild(); if (arpPanel != nullptr) arpPanel->rebuild(); if (matrixPage != nullptr) matrixPage->rebuild(); repaint(); };
     fx.dialogHost = &content;
 #if ORAGE_SYNTH
     synthPanel = std::make_unique<SynthPanel> (p, 0);

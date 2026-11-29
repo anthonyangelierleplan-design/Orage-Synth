@@ -442,48 +442,11 @@ void OrageLookAndFeel::refresh()
 
 void OrageLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down)
 {
-    if (modern::zone (&b))
-    {
-        const auto r = b.getLocalBounds().toFloat().reduced (1.5f);
-        const bool on = b.getToggleState() || down;
-        if (b.getProperties().contains ("tileAccent"))
-        {
-            g.setColour (on ? modern::panelHi : juce::Colours::transparentBlack); g.fillRoundedRectangle (r, 4.f);
-            if (on || over) { g.setColour (modern::line.withAlpha (over ? 1.f : 0.8f)); g.drawRoundedRectangle (r, 4.f, 1.f); }
-        }
-        else
-        {
-            g.setColour (over ? modern::panelHi.brighter (0.08f) : modern::panelHi); g.fillRoundedRectangle (r, 5.f);
-            g.setColour (on ? modern::accent : modern::line); g.drawRoundedRectangle (r, 5.f, 1.f);
-        }
-        return;
-    }
     drawKey (g, b.getLocalBounds().toFloat().reduced (1.5f), down || b.getToggleState(), over);
 }
 
 void OrageLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool down)
 {
-    if (modern::zone (&b))
-    {
-        const auto r = b.getLocalBounds();
-        if (const auto* v = b.getProperties().getVarPointer ("tileAccent"))
-        {
-            const bool on = b.getToggleState();
-            g.setColour (juce::Colour ((juce::uint32) (juce::int64) *v).withAlpha (on ? 1.f : 0.6f));
-            g.fillRoundedRectangle (8.f, (float) r.getCentreY() - 3.5f, 7.f, 7.f, 1.5f);
-            g.setFont (modern::font (12.f));
-            g.setColour (on ? modern::text : modern::dim);
-            g.drawText (b.getButtonText(), 22, 0, r.getWidth() - 40, r.getHeight(), juce::Justification::centredLeft, false);
-            g.setColour (on ? modern::text : modern::dim.withAlpha (0.8f));
-            if (on) g.fillEllipse ((float) r.getRight() - 14.f, (float) r.getCentreY() - 2.5f, 5.f, 5.f);
-            else g.drawText ("+", r.getRight() - 20, 0, 14, r.getHeight(), juce::Justification::centred, false);
-            return;
-        }
-        g.setFont (modern::font (12.f));
-        g.setColour (b.getToggleState() ? modern::accent : modern::text);
-        g.drawText (b.getButtonText(), r, juce::Justification::centred, false);
-        return;
-    }
     g.setFont (font (juce::jmin (12.f, (float) b.getHeight() * 0.5f + 2.f)));
     g.setColour ((b.getToggleState() || down) ? (look::themeIdx == 3 ? juce::Colour (look::T().led).brighter (0.3f) : juce::Colours::white) : look::print.withAlpha (0.95f));
     g.drawText (b.getButtonText(), b.getLocalBounds().translated (0, down ? 1 : 0), juce::Justification::centred, false);
@@ -491,27 +454,12 @@ void OrageLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, b
 
 void OrageLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
 {
-    if (modern::zone (&box))                                                       // v30 : texte plus lisible, place pour la pastille de couleur
-    {
-        const int left = box.getProperties().contains ("dot") ? 22 : 6;
-        label.setBounds (left, 1, box.getWidth() - left - 24, box.getHeight() - 2);
-        label.setFont (modern::font (13.f));
-        return;
-    }
     juce::LookAndFeel_V4::positionComboBoxText (box, label);
+    if (box.getProperties().contains ("dot")) label.setBounds (label.getBounds().withTrimmedLeft (16));   // v30 : pastille de couleur de la source (matrice)
 }
 
 void OrageLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
 {
-    if (modern::zone (&box))
-    {
-        const auto r = juce::Rectangle<float> (0.f, 0.f, (float) w, (float) h).reduced (1.f);
-        const auto acc = modern::accentOf (&box);
-        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRoundedRectangle (r, 5.f);
-        g.setColour (acc.withAlpha (box.isEnabled() ? 0.55f : 0.25f)); g.drawRoundedRectangle (r, 5.f, 1.f);
-        modern::drawChevron (g, { (float) w - 14.f, (float) h * 0.5f }, false, acc);
-        return;
-    }
     const auto r = juce::Rectangle<float> (0.f, 0.f, (float) w, (float) h).reduced (1.f);
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xff050505), r.getX(), r.getY(), juce::Colour (0xff151516), r.getX(), r.getBottom(), false));
     g.fillRoundedRectangle (r, 4.f);
@@ -530,7 +478,6 @@ void OrageLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
                                          float startAngle, float endAngle, juce::Slider& s)
 {
     const auto c = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h).getCentre();
-    if (modern::zone (&s)) { modern::drawKnob (g, c, (float) juce::jmin (w, h) * 0.5f, pos, modern::accentOf (&s), s.isEnabled() ? 1.f : 0.45f, s.getMinimum() < 0.0 && s.getMaximum() > 0.0); return; }
     const bool numbered = false;
     const float r = (float) juce::jmin (w, h) * 0.5f, kr = r * (numbered ? 0.58f : 0.66f);
     const float angle = startAngle + pos * (endAngle - startAngle);
@@ -649,16 +596,21 @@ void KnobUnit::mouseDown (const juce::MouseEvent& e)
 #endif
 }
 
+juce::String KnobUnit::valueString() const
+{
+    if (valueText) return valueText (slider.getValue());
+    if (! choices.isEmpty()) return choices[juce::jlimit (0, choices.size() - 1, juce::roundToInt (slider.getValue()))];
+    if (prm == nullptr) return {};
+    const auto rg = prm->getNormalisableRange();
+    const double v = slider.getValue();
+    if (rg.start == 0.f && rg.end == 1.f) return juce::String (juce::roundToInt (v * 100.0)) + " %";
+    if (rg.start == -1.f && rg.end == 1.f) return (v > 0.0005 ? "+" : "") + juce::String (juce::roundToInt (v * 100.0)) + " %";
+    return juce::String (v, std::abs (v) >= 100.0 ? 0 : 1) + (prm->getLabel().isNotEmpty() ? " " + prm->getLabel() : juce::String());
+}
+
 void KnobUnit::resized()
 {
-    if (modern::zone (this))                                                       // v30 : potard au-dessus de deux lignes (nom, valeur)
-    {
-        const auto b = getLocalBounds().withTrimmedBottom (32);
-        const int d = juce::jmax (10, (int) ((float) juce::jmin (b.getWidth(), b.getHeight()) * 0.9f));
-        slider.setBounds (b.withSizeKeepingCentre (d, d));
-        return;
-    }
-    auto b = getLocalBounds().withTrimmedBottom (16);
+    auto b = getLocalBounds().withTrimmedBottom (modern::zone (this) ? 28 : 16);   // v30 : une ligne de plus pour la valeur
     if (! choices.isEmpty() && choices.size() <= 8)                                 // potard cranté : place pour les libellés autour (les plus longs sur les cotes ne doivent pas sortir du cadre)
     {
         const juce::Font f (juce::FontOptions (8.8f, juce::Font::bold));
@@ -770,40 +722,6 @@ void KnobUnit::setChoices (const juce::StringArray& names)
 
 void KnobUnit::paint (juce::Graphics& g)
 {
-    if (modern::zone (this))                                                       // v30 : nouvelle interface : nom puis valeur sous le potard
-    {
-        const float alpha = slider.isEnabled() ? 1.f : 0.45f;
-        juce::String val;
-        if (valueText) val = valueText (slider.getValue());
-        else if (! choices.isEmpty()) val = choices[juce::jlimit (0, choices.size() - 1, juce::roundToInt (slider.getValue()))];
-        else if (prm != nullptr)
-        {
-            const auto rg = prm->getNormalisableRange();
-            const double v = slider.getValue();
-            if (rg.start == 0.f && rg.end == 1.f) val = juce::String (juce::roundToInt (v * 100.0)) + " %";
-            else if (rg.start == -1.f && rg.end == 1.f) val = (v > 0.0005 ? "+" : "") + juce::String (juce::roundToInt (v * 100.0)) + " %";
-            else val = juce::String (v, std::abs (v) >= 100.0 ? 0 : 1) + (prm->getLabel().isNotEmpty() ? " " + prm->getLabel() : juce::String());
-        }
-        g.setFont (modern::font (12.f));
-        g.setColour (modern::text.withAlpha (0.95f * alpha));
-        g.drawText (baseText.isNotEmpty() ? baseText : text, -6, getHeight() - 30, getWidth() + 12, 15, juce::Justification::centred, false);
-        g.setFont (modern::font (10.5f, false));
-        g.setColour (modern::dim.withAlpha (alpha));
-        g.drawText (val, -6, getHeight() - 15, getWidth() + 12, 13, juce::Justification::centred, false);
-#if ORAGE_SYNTH
-        if (shownLearn || (look::showMidi && shownCc >= 0))
-        {
-            const auto tag = shownLearn ? juce::String ("LEARN") : "CC" + juce::String (shownCc);
-            g.setFont (font (8.5f));
-            const int tw = juce::GlyphArrangement::getStringWidthInt (font (8.5f), tag) + 8, tx = getWidth() - tw - 1;
-            g.setColour (juce::Colour (0xffe0662a).withAlpha (shownLearn ? 0.95f : 0.8f));
-            g.fillRoundedRectangle ((float) tx, 1.f, (float) tw, 10.f, 3.f);
-            g.setColour (juce::Colours::black.withAlpha (0.85f));
-            g.drawText (tag, tx, 1, tw, 10, juce::Justification::centred, false);
-        }
-#endif
-        return;
-    }
     const auto sb = slider.getBounds().toFloat();
     const auto c = sb.getCentre();
     const float r = juce::jmin (sb.getWidth(), sb.getHeight()) * 0.5f;
@@ -840,7 +758,7 @@ void KnobUnit::paint (juce::Graphics& g)
             g.fillEllipse (c.x + rad * std::sin (a) - dot * 0.5f, c.y - rad * std::cos (a) - dot * 0.5f, dot, dot);
         }
     }
-    if (! numbered && choices.isEmpty() && ! (loText == "0" && hiText == "10"))
+    if (! numbered && choices.isEmpty() && ! (loText == "0" && hiText == "10") && ! modern::zone (this))   // v30 : la valeur ecrite remplace les petites butees
     {
         g.setFont (font (9.5f));
         g.setColour (look::print.withAlpha (0.8f * alpha));
@@ -853,9 +771,16 @@ void KnobUnit::paint (juce::Graphics& g)
         g.setColour (look::cvRing.withAlpha (0.95f * alpha));
         g.fillEllipse (c.x + rad * std::sin (a) - 2.f, c.y - rad * std::cos (a) - 2.f, 4.f, 4.f);
     }
+    const bool showVal = modern::zone (this);
     g.setFont (font (getWidth() < 80 ? 11.f : 12.f));
     g.setColour (look::print.withAlpha (0.95f * alpha));
-    g.drawText (text, -4, getHeight() - 15, getWidth() + 8, 14, juce::Justification::centred, false);
+    g.drawText (text, -4, getHeight() - (showVal ? 28 : 15), getWidth() + 8, 14, juce::Justification::centred, false);
+    if (showVal)                                                                   // v30 : la valeur, discrete, sous le nom
+    {
+        g.setFont (font (10.f));
+        g.setColour (look::print.withAlpha (0.72f * alpha));
+        g.drawText (valueString(), -4, getHeight() - 14, getWidth() + 8, 13, juce::Justification::centred, false);
+    }
 #if ORAGE_SYNTH
     if (shownLearn || (look::showMidi && shownCc >= 0))                                              // assignation MIDI : petite etiquette orange dans le coin
     {
@@ -897,22 +822,6 @@ static void paintSegments (juce::Graphics& g, juce::Component& c, const juce::St
     const int n = labels.size();
     auto getWidth = [&c] { return c.getWidth(); }; auto getHeight = [&c] { return c.getHeight(); };
     const float w = (float) getWidth() / (float) juce::jmax (1, n);
-    if (modern::zone (&c))                                                          // v30 : segments plats, le choix actif dans la couleur du module
-    {
-        const auto acc = modern::accentOf (&c);
-        const auto all = c.getLocalBounds().toFloat().reduced (1.f);
-        g.setColour (juce::Colours::black.withAlpha (0.4f)); g.fillRoundedRectangle (all, 6.f);
-        g.setColour (modern::line); g.drawRoundedRectangle (all, 6.f, 1.f);
-        for (int i = 0; i < n; ++i)
-        {
-            const auto r = juce::Rectangle<float> (w * (float) i, 0.f, w, (float) getHeight()).reduced (3.f);
-            if (i == selected) { g.setColour (acc.withAlpha (0.9f)); g.fillRoundedRectangle (r, 4.f); }
-            g.setColour (i == selected ? juce::Colour (0xff160f0a) : modern::dim);
-            g.setFont (modern::font (11.f));
-            g.drawText (labels[i], r, juce::Justification::centred, false);
-        }
-        return;
-    }
     for (int i = 0; i < n; ++i)
     {
         auto r = juce::Rectangle<float> (w * (float) i, 0.f, w, (float) getHeight()).reduced (2.f);
@@ -942,18 +851,6 @@ void SegmentSelector::mouseDown (const juce::MouseEvent& e)
 
 void LedToggle::paintButton (juce::Graphics& g, bool over, bool down)
 {
-    if (modern::zone (this))
-    {
-        const auto r = getLocalBounds().toFloat().reduced (2.f);
-        const bool on = getToggleState() || down;
-        const auto acc = modern::accentOf (this);
-        g.setColour (on ? acc.withAlpha (0.2f) : (over ? modern::panelHi.brighter (0.06f) : modern::panelHi)); g.fillRoundedRectangle (r, 5.f);
-        g.setColour (on ? acc : modern::line); g.drawRoundedRectangle (r, 5.f, 1.f);
-        g.setColour (on ? acc : modern::dim.withAlpha (0.5f)); g.fillEllipse (r.getX() + 9.f, r.getCentreY() - 3.f, 6.f, 6.f);
-        g.setColour (on ? modern::text : modern::dim); g.setFont (modern::font (11.f));
-        g.drawText (getButtonText(), r.withTrimmedLeft (22.f), juce::Justification::centredLeft, false);
-        return;
-    }
     auto r = getLocalBounds().toFloat().reduced (2.f);
     const bool on = getToggleState();
     drawKey (g, r, on || down, over);
@@ -1364,14 +1261,14 @@ ModuleUnit::ModuleUnit (RackView* rack, int n, const juce::String& t, int h, boo
 
 ModuleUnit::Region ModuleUnit::regionAt (juce::Point<int> p) const
 {
-    if (modernCard())
-    {
-        for (auto r : { Power, Up, Down, Collapse, Remove })
-            if ((r != Power || isActive) && modernBtn (r).getDistanceFrom (p.toFloat()) < 12.f) return r;
-        return p.x < 186 || collapsed ? Handle : None;
-    }
     if (p.y > 24) return None;
     if (fixed) return None;
+    if (arrows())
+    {
+        const int xa = getWidth() - (isActive ? 98 : 62) - 32;
+        if (std::abs (p.x - xa) < 11) return Up;
+        if (std::abs (p.x - (xa + 22)) < 11) return Down;
+    }
     if (p.x > getWidth() - 30) return Remove;
     if (p.x > getWidth() - 58) return Collapse;
     if (p.x > getWidth() - 92 && isActive) return Power;
@@ -1387,7 +1284,6 @@ void ModuleUnit::addJack (Jack* j, int col, int row, const juce::String& label)
 // ---------------------------------------------------------------- circuit anime : grille transparente + composants qui s'allument avec le signal
 juce::Rectangle<float> ModuleUnit::animRect() const
 {
-    if (modernCard()) { const auto b = getLocalBounds().toFloat().reduced (1.f); return { b.getRight() - 46.f - 172.f, b.getCentreY() - 36.f, 158.f, 72.f }; }
     const auto b = getLocalBounds().toFloat().reduced (1.f);
     const float cw = juce::jmin (280.f, b.getWidth() * 0.26f), top = 22.f + 8.f;
     return { b.getRight() - (float) jackStripWidth() - cw - 12.f, b.getY() + top, cw, juce::jmax (10.f, b.getHeight() - top - 10.f) };
@@ -1475,7 +1371,6 @@ void ModuleUnit::drawCircuit (juce::Graphics& g, juce::Rectangle<float> r, int s
 
 void ModuleUnit::paint (juce::Graphics& g)
 {
-    if (modernCard()) { paintModern (g); return; }
     const auto b = getLocalBounds().toFloat().reduced (1.f);
     const int si = baIndex (title);
     const auto& th = look::T(); const auto tone = baTone();
@@ -1512,7 +1407,13 @@ void ModuleUnit::paint (juce::Graphics& g)
     const int tx = (int) cx + 36;
     g.setColour (juce::Colour (0xff22262a));
     g.setFont (juce::Font (juce::FontOptions (13.5f, juce::Font::bold | juce::Font::italic)));
-    g.drawText (title, tx, 3, getWidth() - tx - (fixed ? 12 : (isActive ? 98 : 62)), 18, juce::Justification::centredLeft, false);
+    g.drawText (title, tx, 3, getWidth() - tx - (fixed ? 12 : (isActive ? 98 : 62)) - (arrows() ? 52 : 0), 18, juce::Justification::centredLeft, false);
+    if (arrows())                                                                         // v30 : changer l'ordre sans glisser
+    {
+        const float xa = (float) (getWidth() - (isActive ? 98 : 62) - 32);
+        modern::drawChevron (g, { xa, 13.f }, true, juce::Colour (0xff22262a).withAlpha (0.85f));
+        modern::drawChevron (g, { xa + 22.f, 13.f }, false, juce::Colour (0xff22262a).withAlpha (0.85f));
+    }
     if (! fixed && isActive)                                                             // bouton d'activation (bypass), comme sur Serum 2
     {
         const bool on = isActive();
@@ -1559,12 +1460,6 @@ void ModuleUnit::paint (juce::Graphics& g)
 
 void ModuleUnit::paintOverChildren (juce::Graphics& g)
 {
-    if (isActive && ! isActive() && ! collapsed && modernCard())
-    {
-        g.setColour (modern::bg.withAlpha (0.55f));
-        g.fillRect (getLocalBounds().toFloat().reduced (1.f).withTrimmedLeft (187.f).withTrimmedRight (46.f));
-        return;
-    }
     if (isActive && ! isActive() && ! collapsed)                                          // module contourne : face assombrie, titre intact
     {
         g.setColour (juce::Colours::black.withAlpha (0.46f));
@@ -1579,7 +1474,6 @@ void ModuleUnit::resized()
     const int x0 = getWidth() - 10 - jackCols * 58;
     for (const auto& s : jackSlots)
         s.jack->setCentrePosition (x0 + s.col * 58 + 29, 34 + s.row * 38 + 14);
-    if (layoutFn && modernCard()) { layoutFn (getLocalBounds().withTrimmedTop (12).withTrimmedBottom (6).withTrimmedLeft (186 + 14).withTrimmedRight (56)); return; }
     if (layoutFn) layoutFn (getLocalBounds().withTrimmedTop (topTrim).withTrimmedBottom (4).withTrimmedLeft (10).withTrimmedRight (10 + jackStripWidth()));
 }
 
@@ -1608,125 +1502,6 @@ void ModuleUnit::mouseUp (const juce::MouseEvent& e)
     else if (pressed == Remove && region == Remove && onRemove) onRemove();
     else if ((pressed == Up || pressed == Down) && region == pressed && rackView != nullptr) rackView->moveBy (this, pressed == Up ? -1 : 1);
     pressed = None;
-}
-
-
-// ================================================================ v30 : carte de module de la nouvelle interface
-namespace
-{
-constexpr int kHeadW = 186;                                   // colonne du titre (a gauche) ; les commandes commencent apres
-const char* nodeSubtitle (int n)
-{
-    switch (n)
-    {
-        case NOct: return "SUB / UP OCTAVE";        case NDist: return "GERMANIUM \xc2\xb7 LAMPE \xc2\xb7 X\xc3\x89NON";
-        case NColor: return "3-BAND COLOUR EQ";     case NFilter: return "HPF > LPF";
-        case NDestroy: return "GLITCH MACHINE";     case NComp: return "TUBE COMPRESSOR";
-        case NSpring: return "TWIN-SPRING TANK";    case NStut: return "BEAT REPEAT";
-        case NBbd: return "BUCKET BRIGADE";         case NVerb: return "PLATE \xc2\xb7 SHIMMER";
-        case NGate: return "NOISE GATE";            case NTape: return "PHILIPS D6410";
-        default: return "";
-    }
-}
-juce::Colour cardAccent (const juce::String& title)
-{
-    const int si = baIndex (title);
-    if (si < 0) return modern::accent;
-    if (si == 0) return juce::Colour (0xff9aa3ae);                                             // gate : gris acier
-    return C (kBaBody[si]).withMultipliedSaturation (1.1f).brighter (0.55f);
-}
-// petit ecran de la carte : une figure qui evoque le module (anime avec le signal)
-void drawCardViz (juce::Graphics& g, juce::Rectangle<float> r, int node, juce::Colour acc, float glow, float t)
-{
-    g.setColour (juce::Colours::black.withAlpha (0.38f)); g.fillRoundedRectangle (r, 6.f);
-    g.setColour (acc.withAlpha (0.28f)); g.drawRoundedRectangle (r.reduced (0.5f), 6.f, 1.f);
-    const auto in = r.reduced (10.f, 9.f);
-    const float x0 = in.getX(), w = in.getWidth(), cy = in.getCentreY(), hh = in.getHeight() * 0.5f;
-    const float ph = t * 0.6f;
-    juce::Path p;
-    auto curve = [&] (std::function<float (float)> f)
-    {
-        for (int i = 0; i <= 80; ++i) { const float u = (float) i / 80.f, y = cy - hh * juce::jlimit (-1.f, 1.f, f (u)); if (i == 0) p.startNewSubPath (x0 + u * w, y); else p.lineTo (x0 + u * w, y); }
-    };
-    const float tw = juce::MathConstants<float>::twoPi;
-    switch (node)
-    {
-        case NDist:    curve ([&] (float u) { return std::tanh (3.2f * std::sin (tw * (2.f * u + ph))) * 0.85f; }); break;
-        case NBbd:     for (int k = 0; k < 6; ++k) { const float x = x0 + w * (0.04f + 0.18f * (float) k), hgt = hh * 1.6f * std::pow (0.68f, (float) k); p.startNewSubPath (x, cy + hh * 0.8f); p.lineTo (x, cy + hh * 0.8f - hgt); } break;
-        case NSpring:  curve ([&] (float u) { return 0.45f * std::sin (tw * (7.f * u + ph)) + 0.35f; }); curve ([&] (float u) { return 0.45f * std::sin (tw * (7.f * u + ph + 0.5f)) - 0.35f; }); break;
-        case NVerb:    curve ([&] (float u) { return 1.6f * std::exp (-3.2f * u) - 0.8f; }); break;
-        case NFilter:  curve ([&] (float u) { const float d = u - 0.62f; return 0.35f + 0.5f * std::exp (-d * d * 260.f) - (u > 0.62f ? d * 3.2f : 0.f); }); break;
-        case NColor:   curve ([&] (float u) { return 0.4f * std::sin (tw * (u * 0.9f - 0.2f)); }); break;
-        case NComp:    curve ([&] (float u) { return 0.55f * std::tanh (1.6f * std::sin (tw * (2.f * u + ph))); }); break;
-        case NOct:     curve ([&] (float u) { return 0.55f * std::sin (tw * (1.5f * u + ph)); }); curve ([&] (float u) { return 0.3f * std::sin (tw * (3.f * u + 2.f * ph)); }); break;
-        case NDestroy: curve ([&] (float u) { const int k = (int) (u * 14.f); return std::sin ((float) (k * 7919 % 97) + std::floor (ph * 4.f)) * 0.8f; }); break;
-        case NStut:    curve ([&] (float u) { return std::fmod (u * 4.f, 1.f) < 0.55f ? 0.7f * std::sin (tw * 6.f * u) : 0.f; }); break;
-        case NGate:    curve ([&] (float u) { return std::fmod (u * 3.f, 1.f) < 0.5f ? 0.75f * std::sin (tw * 9.f * u) : 0.f; }); break;
-        case NTape:    curve ([&] (float u) { return 0.6f * std::sin (tw * (2.f * u + 0.06f * std::sin (tw * (u + ph)) + ph)); }); break;
-        default:       curve ([&] (float u) { return 0.6f * std::sin (tw * (2.f * u + ph)); }); break;
-    }
-    g.setColour (acc.withAlpha (0.16f + 0.3f * glow)); g.strokePath (p, juce::PathStrokeType (4.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (acc.withAlpha (0.65f + 0.35f * glow)); g.strokePath (p, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-}
-}
-
-juce::Point<float> ModuleUnit::modernBtn (Region r) const
-{
-    const float W = (float) getWidth();
-    if (collapsed)
-    {
-        const float y = 23.f;
-        switch (r) { case Power: return { W - 24.f, y }; case Up: return { W - 54.f, y }; case Down: return { W - 78.f, y }; case Collapse: return { W - 104.f, y }; case Remove: return { W - 130.f, y }; default: return {}; }
-    }
-    const float H = (float) getHeight();
-    switch (r) { case Power: return { W - 24.f, 24.f }; case Up: return { W - 24.f, 54.f }; case Down: return { W - 24.f, 76.f }; case Collapse: return { W - 24.f, H - 50.f }; case Remove: return { W - 24.f, H - 24.f }; default: return {}; }
-}
-
-void ModuleUnit::paintModern (juce::Graphics& g)
-{
-    const auto b = getLocalBounds().toFloat().reduced (1.f);
-    const juce::Colour acc = cardAccent (title);
-    getProperties().set ("accent", (juce::int64) acc.getARGB());
-    const bool act = ! isActive || isActive();
-    const float rad = 10.f;
-    {
-        juce::Graphics::ScopedSaveState ss (g);
-        juce::Path rp; rp.addRoundedRectangle (b, rad); g.reduceClipRegion (rp);
-        g.setGradientFill (juce::ColourGradient (acc.interpolatedWith (modern::panel, 0.80f), 0.f, b.getY(), acc.interpolatedWith (modern::bg, 0.90f), 0.f, b.getBottom(), false));
-        g.fillRect (b);
-        const auto hb = b.withWidth ((float) kHeadW);
-        g.setGradientFill (juce::ColourGradient (acc.interpolatedWith (modern::panel, 0.66f), hb.getX(), hb.getY(), acc.interpolatedWith (modern::bg, 0.84f), hb.getX(), hb.getBottom(), false));
-        g.fillRect (collapsed ? b : hb);
-        if (! collapsed) { g.setColour (acc.withAlpha (0.22f)); g.fillRect (hb.getRight(), b.getY(), 1.f, b.getHeight()); }
-        if (! collapsed) { g.setColour (juce::Colours::black.withAlpha (0.25f)); g.fillRect (b.getRight() - 46.f, b.getY(), 46.f, b.getHeight()); }
-    }
-    g.setColour (acc.withAlpha (act ? 0.45f : 0.2f)); g.drawRoundedRectangle (b, rad, 1.2f);
-    g.setColour (modern::text.withAlpha (act ? 1.f : 0.55f));
-    g.setFont (modern::font (collapsed ? 20.f : 23.f));
-    g.drawText (nodeName (node), 18, collapsed ? 4 : 12, kHeadW - 24, 28, juce::Justification::centredLeft, false);
-    g.setColour (acc.brighter (0.35f).withAlpha (act ? 0.85f : 0.4f));
-    g.setFont (modern::font (10.f));
-    g.drawText (juce::String (juce::CharPointer_UTF8 (nodeSubtitle (node))), 18, collapsed ? 28 : 42, kHeadW - 24, 13, juce::Justification::centredLeft, false);
-    if (! collapsed)
-    {
-        g.setColour (modern::dim.withAlpha (0.55f));                                     // poignee de deplacement
-        for (int cx2 = 0; cx2 < 2; ++cx2) for (int cy = 0; cy < 3; ++cy) g.fillEllipse (18.f + (float) cx2 * 6.f, (float) getHeight() - 26.f + (float) cy * 5.f, 2.6f, 2.6f);
-        int right = 0;
-        for (auto* ch : getChildren()) if (ch->isVisible()) right = juce::jmax (right, ch->getRight());
-        const auto vr = animRect();
-        if ((float) right + 14.f < vr.getX()) drawCardViz (g, vr, node, acc, act ? glow : 0.f, animT);
-    }
-    if (isActive) modern::drawPower (g, modernBtn (Power), act, acc);
-    modern::drawChevron (g, modernBtn (Up), true, modern::dim);
-    modern::drawChevron (g, modernBtn (Down), false, modern::dim);
-    {   // replier / deplier
-        const auto c = modernBtn (Collapse);
-        juce::Path tri;
-        if (collapsed) tri.addTriangle (c.x - 3.f, c.y - 5.f, c.x - 3.f, c.y + 5.f, c.x + 5.f, c.y);
-        else           tri.addTriangle (c.x - 5.f, c.y - 3.f, c.x + 5.f, c.y - 3.f, c.x, c.y + 5.f);
-        g.setColour (modern::dim); g.fillPath (tri);
-    }
-    modern::drawCross (g, modernBtn (Remove), acc.withAlpha (0.9f));
 }
 
 void RackView::moveBy (ModuleUnit* u, int dir)
@@ -1836,21 +1611,6 @@ void RackView::dragEnd (ModuleUnit*)
 // ================================================================ panneau lateral
 void PlatePanel::paint (juce::Graphics& g)
 {
-    if (modern::zone (this))
-    {
-        const auto b = getLocalBounds().toFloat().reduced (0.5f);
-        g.setColour (modern::panel); g.fillRoundedRectangle (b, 10.f);
-        g.setColour (modern::line); g.drawRoundedRectangle (b, 10.f, 1.f);
-        auto head = [&] (const juce::String& t, int y)
-        {
-            g.setColour (modern::text); g.setFont (modern::font (14.f));
-            g.drawText (t, 12, y, getWidth() - 24, 18, juce::Justification::centredLeft, false);
-            g.setColour (modern::line); g.fillRect (12, y + 20, getWidth() - 24, 1);
-        };
-        head (title, 5);
-        for (const auto& s : subtitles) head (s.first, s.second);
-        return;
-    }
     drawPlate (g, getLocalBounds().toFloat());
     auto head = [&] (const juce::String& t, int y)
     {
@@ -1869,7 +1629,7 @@ void PlatePanel::paintOverChildren (juce::Graphics& g)
     g.setColour (look::print.withAlpha (0.9f));
     for (const auto& n : notes)
         g.drawText (std::get<0> (n), std::get<1> (n) - 30, std::get<2> (n), 60, 10, juce::Justification::centred, false);
-    if (! modern::zone (this)) drawSpecks (g, getLocalBounds());
+    drawSpecks (g, getLocalBounds());
 }
 
 // ================================================================ boite de dialogue integree
@@ -1990,8 +1750,8 @@ struct SettingsPanel : public juce::Component
               { "+/- 2 semitones", "+/- 12 semitones", "+/- 24 semitones", "+/- 48 semitones  (MPE default)" }, &p.mpeBend },
             { "MIDI TAKEOVER", "When a hardware knob does not match the plugin knob.",
               { "Scale  (converges smoothly)", "Pickup  (waits to cross)", "Direct  (jumps)" }, &p.takeoverMode },
-            { "INTERFACE  (TRIAL)", "New : redesigned EFFECTS and MATRIX tabs. Classic : the original look. Sound and projects are not affected.",
-              { "Classic", "New  (EFFECTS + MATRIX)" }, &uiStyle() } };
+            { "INTERFACE  (TRIAL)", "New : full MATRIX tab, up / down arrows on the rack modules, values under the knobs. Classic : as before. Sound and projects are not affected.",
+              { "Classic", "New  (MATRIX tab, arrows, values)" }, &uiStyle() } };
         uiStyle().store (modern::on ? 1 : 0);
         for (const auto& r : rows)
         {
@@ -2408,7 +2168,6 @@ void OrageAudioProcessorEditor::buildUnits()
                         if (auto* prm = proc.apvts.getParameter (k->getParamId())) prm->setValueNotifyingHost (prm->getDefaultValue());
             refreshRack();
         };
-        if (const auto it = rackUnits.find (n); it != rackUnits.end()) b->getProperties().set ("tileAccent", (juce::int64) cardAccent (it->second->title).getARGB());
         side.addAndMakeVisible (*b);
         tiles.push_back (std::move (b));
     }
@@ -2970,11 +2729,6 @@ void OrageAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto& th = look::T();
     g.drawImageAt (panelTex, 0, 0);
-    if (modern::on && toolHost != nullptr)                                    // v30 : nouvelle interface : fond plat sous l'en-tete
-    {
-        g.setColour (modern::bg);
-        g.fillRect (0, kHeaderH + 2, getWidth(), getHeight() - kHeaderH - 2);
-    }
 
     const auto win = lampWindow();                       // une seule fenetre : lampe (chauffe avec la distorsion) ou oscilloscope (clic)
     g.setColour (juce::Colours::black.withAlpha (0.55f));

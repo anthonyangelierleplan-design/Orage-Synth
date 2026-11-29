@@ -185,8 +185,8 @@ public:
     ~MatrixPage() override;
     void paint (juce::Graphics&) override;
     void resized() override;
-    struct Row;
-    struct Tile;
+    void rebuild();                                 // changement de theme
+    struct Row; struct Tile; struct Heads; struct RouteTags;
     void selectLfo (int i);
     int selectedLfo() const { return selLfo; }
     OrageAudioProcessor& proc;
@@ -194,7 +194,11 @@ private:
     void timerCallback() override;
     void layoutRows();
     juce::String rowSignature() const;
+    std::vector<std::unique_ptr<ModuleUnit>> units;                 // plaques : matrice, sources, LFO choisi, macros
+    ModuleUnit *uMx = nullptr, *uSrc = nullptr, *uLfo = nullptr, *uMac = nullptr;
     std::vector<std::unique_ptr<Row>> rows;
+    std::unique_ptr<Heads> heads;
+    std::unique_ptr<RouteTags> tags;
     juce::Component rowHolder;
     juce::Viewport rowView;
     juce::OwnedArray<juce::TextButton> chips;
@@ -208,7 +212,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> syncAtt;
     std::unique_ptr<LedToggle> retrig;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> retrigAtt;
-    juce::Rectangle<int> topR, srcR, lfoR, macR;
+    juce::Image tex;
 };
 
 // Fenetre redimensionnable : tout le contenu est dessine a la taille de conception puis mis a l'echelle.

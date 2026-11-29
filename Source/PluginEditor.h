@@ -101,8 +101,9 @@ public:
     DetentSlider slider;
     juce::String text, loText, hiText, baseText;
     int cvIndex;                                     // destination CV associee (ou -1)
-    juce::RangedAudioParameter* prm = nullptr;       // v30 : valeur affichee sous le potard (nouvelle interface)
+    juce::RangedAudioParameter* prm = nullptr;       // v30 : valeur ecrite sous le potard (nouvelle interface)
     std::function<juce::String (double)> valueText;  // v30 : texte de valeur sur mesure (Hz, secondes, CC...)
+    juce::String valueString() const;
     bool cvActive = false;
 private:
     void timerCallback() override;
@@ -280,8 +281,7 @@ public:
     int topTrim = 28;                                // hauteur reservee au bandeau de titre avant la zone des commandes
     std::function<bool()> isActive;                  // false : module contourne (bypass)
     std::function<void()> onToggleActive;
-    bool modernCard() const { return modern::on && rackView != nullptr && ! fixed; }      // v30 : carte de la nouvelle interface
-    int currentHeight() const { return collapsed ? (modernCard() ? 46 : 26) : fullHeight; }
+    int currentHeight() const { return collapsed ? 26 : fullHeight; }
     std::function<float()> level;                    // niveau de sortie du module (0..1) : anime la face (circuit imprime qui s'allume)
     void tickAnim();                                 // appele a 30 Hz par l'editeur
 private:
@@ -293,8 +293,7 @@ private:
     int jackCols = 0;
     RackView* rackView;
     enum Region { None, Handle, Power, Collapse, Remove, Up, Down } pressed = None;
-    void paintModern (juce::Graphics&);
-    juce::Point<float> modernBtn (Region) const;
+    bool arrows() const { return modern::on && rackView != nullptr && ! fixed; }      // v30 : fleches haut / bas dans le bandeau (nouvelle interface)
     Region regionAt (juce::Point<int>) const;
     int grabOffset = 0;
 };
@@ -312,7 +311,7 @@ public:
     void dragStart (ModuleUnit*, int grabOffsetY);
     void dragMove (ModuleUnit*, int pointerY, int grabOffsetY);
     void dragEnd (ModuleUnit*);
-    void moveBy (ModuleUnit*, int dir);                         // v30 : fleches haut / bas de la nouvelle interface
+    void moveBy (ModuleUnit*, int dir);                         // v30 : fleches haut / bas
 private:
     void timerCallback() override;                              // defilement automatique pendant un deplacement de module
     OrageAudioProcessorEditor& owner;
