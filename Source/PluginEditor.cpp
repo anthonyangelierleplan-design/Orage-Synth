@@ -1845,9 +1845,29 @@ struct SettingsPanel : public juce::Component
         setSize (420, 24 + (int) combos.size() * 58 + 78);
     }
     void refreshCombos() { for (size_t k = 0; k < combos.size(); ++k) combos[k]->setSelectedId (vals[k]->load() + 1, juce::dontSendNotification); }
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1a1713)); }
+    bool wide() const { return getWidth() >= 760; }
+    void paint (juce::Graphics& g) override
+    {
+        if (! wide()) { g.fillAll (juce::Colour (0xff1a1713)); return; }
+        g.setColour (juce::Colour (0xffe8d9a8)); g.setFont (juce::Font (juce::FontOptions (12.f, juce::Font::bold)));
+        const int cw = (getWidth() - 30) / 2;
+        g.drawText ("SOUND  &  INTERFACE", 0, 4, cw, 16, juce::Justification::centredLeft, false);
+        g.drawText ("KEYBOARD  &  MIDI", cw + 30, 4, cw, 16, juce::Justification::centredLeft, false);
+        g.setColour (juce::Colours::white.withAlpha (0.12f)); g.fillRect (cw + 14, 4, 1, getHeight() - 8);
+    }
     void resized() override
     {
+        if (wide())                                                            // v30 : fenetre en deux colonnes
+        {
+            const int cw = (getWidth() - 30) / 2;
+            static const int left[] { 1, 5, 6, 7, 11 }, right[] { 0, 2, 3, 4, 8, 9, 10 };
+            auto place = [&] (int k, int x, int y) { labels[(size_t) k]->setBounds (x, y, 150, 16); combos[(size_t) k]->setBounds (x + 158, y - 2, cw - 158, 24); hints[(size_t) k]->setBounds (x, y + 22, cw, 28); hints[(size_t) k]->setJustificationType (juce::Justification::topLeft); };
+            int y = 30; for (int k : left) if (k < (int) combos.size()) { place (k, 0, y); y += 64; }
+            midiTitle.setBounds (0, y, 200, 16); midiHint.setBounds (0, y + 18, cw, 28);
+            clearBtn.setBounds (0, y + 50, (cw - 8) / 2, 24); hydraBtn.setBounds ((cw - 8) / 2 + 8, y + 50, cw - (cw - 8) / 2 - 8, 24);
+            y = 30; for (int k : right) if (k < (int) combos.size()) { place (k, cw + 30, y); y += 64; }
+            return;
+        }
         int y = 12;
         for (size_t k = 0; k < combos.size(); ++k)
         {
@@ -1861,6 +1881,43 @@ struct SettingsPanel : public juce::Component
     std::vector<std::unique_ptr<juce::Label>> labels, hints;
     std::vector<std::unique_ptr<juce::ComboBox>> combos; std::vector<std::atomic<int>*> vals;
     juce::Label midiTitle, midiHint; juce::TextButton clearBtn, hydraBtn;
+};
+
+// v30 (nouvelle interface) : SETTINGS devient une vraie fenetre, au milieu du plugin : plaque, titre, deux colonnes, bouton de fermeture
+struct SettingsWindow : public juce::Component
+{
+    SettingsWindow (OrageAudioProcessor& p, std::function<void()> close) : panel (p), onClose (std::move (close))
+    {
+        setWantsKeyboardFocus (true);
+        addAndMakeVisible (panel);
+        closeBtn.setButtonText ("CLOSE");
+        closeBtn.onClick = [this] { if (onClose) onClose(); };
+        addAndMakeVisible (closeBtn);
+    }
+    juce::Rectangle<int> box() const { return getLocalBounds().withSizeKeepingCentre (920, 540); }
+    void resized() override
+    {
+        const auto b = box();
+        panel.setBounds (b.reduced (22, 0).withTrimmedTop (52).withTrimmedBottom (14));
+        closeBtn.setBounds (b.getRight() - 112, b.getY() + 12, 92, 26);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (juce::Colours::black.withAlpha (0.62f));
+        const auto b = box().toFloat();
+        g.setColour (juce::Colours::black.withAlpha (0.6f)); g.fillRoundedRectangle (b.translated (0.f, 5.f).expanded (3.f), 12.f);
+        drawPlate (g, b);
+        g.setColour (look::print); g.setFont (font (16.f));
+        g.drawText ("SETTINGS", (int) b.getX() + 24, (int) b.getY() + 12, 300, 26, juce::Justification::centredLeft, false);
+        g.setColour (look::print.withAlpha (0.55f)); g.setFont (font (10.f, false));
+        g.drawText ("saved on this computer  -  the sound of your presets is not changed", (int) b.getX() + 130, (int) b.getY() + 12, 420, 26, juce::Justification::centredLeft, false);
+        g.setColour (juce::Colour (look::T().trim).withAlpha (0.6f)); g.fillRect (b.getX() + 22.f, b.getY() + 44.f, b.getWidth() - 44.f, 1.f);
+    }
+    void mouseDown (const juce::MouseEvent& e) override { if (! box().contains (e.getPosition()) && onClose) onClose(); }      // clic a cote : on ferme
+    bool keyPressed (const juce::KeyPress& k) override { if (k == juce::KeyPress::escapeKey && onClose) { onClose(); return true; } return false; }
+    SettingsPanel panel;
+    juce::TextButton closeBtn;
+    std::function<void()> onClose;
 };
 }
 #endif
@@ -1924,6 +1981,16 @@ OrageAudioProcessorEditor::OrageAudioProcessorEditor (OrageAudioProcessor& p, ju
     settingsBtn.setButtonText ("SETTINGS");
     settingsBtn.onClick = [this]
     {
+        if (modern::on && dialogHost != nullptr)                                   // v30 : vraie fenetre au milieu du plugin
+        {
+            juce::Component::SafePointer<OrageAudioProcessorEditor> sp (this);
+            auto w = std::make_unique<SettingsWindow> (proc, [sp] { juce::MessageManager::callAsync ([sp] { if (sp != nullptr) sp->settingsWin.reset(); }); });
+            w->setBounds (dialogHost->getLocalBounds());
+            dialogHost->addAndMakeVisible (*w);
+            w->grabKeyboardFocus();
+            settingsWin = std::move (w);
+            return;
+        }
         juce::CallOutBox::launchAsynchronously (std::make_unique<SettingsPanel> (proc), settingsBtn.getScreenBounds(), getTopLevelComponent());
     };
 #endif
@@ -1947,6 +2014,9 @@ OrageAudioProcessorEditor::OrageAudioProcessorEditor (OrageAudioProcessor& p, ju
     setSize (1440, kFxH);
     refreshRack();
     startTimerHz (30);
+#if ORAGE_SYNTH
+    if (std::getenv ("FOUDRE_SETTINGS") != nullptr) juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<OrageAudioProcessorEditor> (this)] { if (sp != nullptr && sp->settingsBtn.onClick) sp->settingsBtn.onClick(); });   // banc d'essai (capture de SETTINGS) ; jamais defini dans un DAW
+#endif
 }
 
 OrageAudioProcessorEditor::~OrageAudioProcessorEditor() { stopTimer(); setLookAndFeel (nullptr); }

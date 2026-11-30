@@ -464,6 +464,7 @@ private:
     void saveScopePref() const;
 public:
     std::function<void()> onThemeChanged;                        // pour que la fenetre parente repeigne ses propres fonds
+    std::unique_ptr<juce::Component> settingsWin;                // v30 : fenetre SETTINGS (nouvelle interface)
     std::function<void()> onStyleChanged;                        // v30 : ancienne / nouvelle interface (la fenetre parente change l'onglet MATRIX)
     void applyStyle();
     bool shownModern = false;

@@ -692,6 +692,9 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             });
             auto* dir = knob (*u, "s_arpMode", "MODE");  dir->setChoices ({ "UP", "DOWN", "UP-DN", "PLAYED", "RANDOM", "CONVRG", "CHORD" });
             auto* oct = knob (*u, "s_arpOct", "OCTAVE"); oct->setChoices ({ "1", "2", "3", "4" });
+            auto* dirSeg = selector (*u, "s_arpMode", juce::StringArray { "UP", "DOWN", "UP-DN", "PLAYED", "RANDOM", "CONVRG", "CHORD" });   // v30 (nouvelle interface) : boutons, comme la maquette
+            auto* octSeg = selector (*u, "s_arpOct", juce::StringArray { "1", "2", "3", "4" });
+            auto* t5 = tag (*u, "DIRECTION"); auto* t6 = tag (*u, "OCTAVES");
             auto* hold = toggle (*u, "s_hold", "HOLD");                   // v24 : LATCH et HOLD ne font plus qu'un
             auto* free = toggle (*u, "s_arpFree", "RUN"); auto* thru = toggle (*u, "s_arpThru", "THRU");
             hold->setTooltip ("HOLD : the notes (and the arp / sequence) keep playing after you release the keys");
@@ -702,11 +705,27 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             refreshers.push_back ([=]
             {
                 const bool seq = paramInt (proc.apvts, "s_arpType") == 1;
-                for (juce::Component* c : { (juce::Component*) dir, (juce::Component*) oct }) dimmed (c, ! seq);
+                for (juce::Component* c : { (juce::Component*) dir, (juce::Component*) oct, (juce::Component*) dirSeg, (juce::Component*) octSeg }) dimmed (c, ! seq);
                 if (trip->isVisible() != (paramInt (proc.apvts, "s_arpTriplet") != 0)) u->resized();
             });
             u->layoutFn = [=] (juce::Rectangle<int> r)
             {
+                for (juce::Component* c : { (juce::Component*) dirSeg, (juce::Component*) octSeg, (juce::Component*) t5, (juce::Component*) t6 }) c->setVisible (modern::on);
+                for (juce::Component* c : { (juce::Component*) dir, (juce::Component*) oct }) c->setVisible (! modern::on);
+                if (modern::on)                                                   // v30 : une colonne, de haut en bas : mode, direction, octaves, jeu
+                {
+                    const int x = r.getX(), w = r.getWidth(); int y = r.getY();
+                    t1->setBounds (x, y, w, 10); on->setBounds (x, y + 12, w, 40); y += 62;
+                    t5->setBounds (x, y, w, 10); dirSeg->setBounds (x, y + 12, w, 38); y += 60;
+                    t6->setBounds (x, y, w, 10); octSeg->setBounds (x, y + 12, juce::jmin (w, 240), 34); y += 56;
+                    t4->setBounds (x, y, w, 10);
+                    const int bw = w / 3;
+                    hold->setBounds (x, y + 12, bw - 4, 32); free->setBounds (x + bw, y + 12, bw - 4, 32); thru->setBounds (x + 2 * bw, y + 12, w - 2 * bw, 32); y += 54;
+                    trip->setVisible (paramInt (proc.apvts, "s_arpTriplet") != 0);
+                    if (trip->isVisible()) { trip->setBounds (x, y, w / 2 - 4, 32); tap->setBounds (x + w / 2 + 4, y, w - w / 2 - 4, 32); }
+                    else tap->setBounds (x, y, w, 32);
+                    return;
+                }
                 const int w = r.getWidth(), kw = juce::jmin (150, (int) (w * 0.29f));
                 const int dw = kw + 40;                                         // MODE (7 crans nommes) plus large qu'OCTAVE : ses libelles lateraux ont la place
                 dir->setBounds (r.getX() - 4, r.getY(), dw, r.getHeight());      oct->setBounds (r.getX() + dw - 2, r.getY(), 2 * kw + 6 - dw, r.getHeight());
@@ -730,6 +749,13 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             refreshers.push_back ([=] { dimmed (rate, paramInt (proc.apvts, "s_arpSync") == 0); });
             u->layoutFn = [=] (juce::Rectangle<int> r)
             {
+                if (modern::on)                                                   // v30 : division en haut, les 4 potards dessous
+                {
+                    ts->setBounds (r.getX(), r.getY(), 80, 10); sync->setBounds (r.getX(), r.getY() + 12, 170, 28);
+                    const int cw = r.getWidth() / 4, y = r.getY() + 48;
+                    int x = r.getX(); for (auto* k : { rate, chance, gate, swing }) { k->setBounds (x, y, cw, juce::jmin (r.getBottom() - y, cw + 30)); x += cw; }
+                    return;
+                }
                 ts->setBounds (r.getX(), r.getY(), 80, 10); sync->setBounds (r.getX(), r.getY() + 12, 150, 28);
                 const int cw = juce::jmin (100, (r.getWidth() - 170) / 4), x0 = r.getX() + 170;
                 int x = x0; for (auto* k : { rate, chance, gate, swing }) { k->setBounds (x, r.getY(), cw, r.getHeight()); x += cw; }
@@ -773,6 +799,7 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             auto* t2 = tag (*u, "REC + play : notes played together = one chord step. Wheel = transpose.", juce::Justification::topLeft, 9.f);
             u->layoutFn = [=] (juce::Rectangle<int> r)
             {
+                u->title = modern::on ? juce::String ("NOTE STEPS   (click : rest / note / accent)") : juce::String ("NOTE STEPS  (click : rest / note / accent  -  click numbers : select  -  ctrl+D : duplicate  -  ctrl+Z : undo)");
                 t1->setBounds (r.getX(), r.getY(), 120, 10); len->setBounds (r.getX(), r.getY() + 12, 150, 28);
                 rnd->setBounds (r.getX(), r.getY() + 46, 72, 22); clr->setBounds (r.getX() + 78, r.getY() + 46, 72, 22);
                 t3->setBounds (r.getX() + 164, r.getY(), 150, 10);
@@ -1169,6 +1196,16 @@ void SynthPanel::resized()
             x += w + gap;
         }
     };
+    if (page == 1 && modern::on)                                          // v30 (nouvelle interface) : colonne ARP / horloge a gauche, grille et pistes a droite
+    {
+        const int lw = 420, rx = 10 + lw + gap, rw = W - 10 - rx;
+        units[0]->fullHeight = 372; units[0]->setBounds (10, 0, lw, 372);
+        units[1]->fullHeight = getHeight() - 380; units[1]->setBounds (10, 380, lw, getHeight() - 380);
+        units[2]->fullHeight = 250; units[2]->setBounds (rx, 0, rw, 250);
+        units[3]->fullHeight = getHeight() - 258; units[3]->setBounds (rx, 258, rw, getHeight() - 258);
+        paintFacade (tex, W, getHeight(), false);
+        return;
+    }
     if (page == 1)
     {
         row (0, 200, { { 0, 520.f }, { 1, 880.f } });
@@ -1866,7 +1903,7 @@ SynthEditor::SynthEditor (OrageAudioProcessor& p)
     content.addAndMakeVisible (matrixBtn);
     matrixPage = std::make_unique<MatrixPage> (p);
     content.addChildComponent (*matrixPage);
-    fx.onStyleChanged = [this] { configureMatrixBtn(); };
+    fx.onStyleChanged = [this] { configureMatrixBtn(); if (arpPanel != nullptr) arpPanel->resized(); };
     fx.moveToolsTo (content);                                       // v26 : MIDI / LOOK / SETTINGS dans la barre des onglets
     synthTab.setToggleState (true, juce::dontSendNotification);
     showTab (0);
