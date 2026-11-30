@@ -807,7 +807,13 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                 tie->setBounds (r.getX() + 164, r.getY() + 46, 74, 22); back->setBounds (r.getX() + 244, r.getY() + 46, 70, 22);
                 chd->setBounds (r.getX() + 164, r.getY() + 74, 150, 26);
                 t2->setBounds (r.getX(), r.getY() + 74, 156, 34);
-                grid->setBounds (r.getX() + 330, r.getY(), r.getWidth() - 330, r.getHeight());
+                if (modern::on)                                                   // v30 : pas presque carres (hauteur des cases ~ largeur)
+                {
+                    const int gw = r.getWidth() - 330;
+                    const float sw = ((float) gw - 3.f * 7.f) / 16.f;
+                    grid->setBounds (r.getX() + 330, r.getY(), gw, juce::jmin (r.getHeight(), (int) (16.f + sw * 1.1f / 0.64f)));
+                }
+                else grid->setBounds (r.getX() + 330, r.getY(), r.getWidth() - 330, r.getHeight());
                 rowR->setBounds (r.getRight() - 186, r.getY() - 25, 80, 18); rowS->setBounds (r.getRight() - 102, r.getY() - 25, 96, 18);
                 all->setBounds (r.getRight() - 290, r.getY() - 25, 98, 18);
             };
@@ -1201,8 +1207,8 @@ void SynthPanel::resized()
         const int lw = 420, rx = 10 + lw + gap, rw = W - 10 - rx;
         units[0]->fullHeight = 372; units[0]->setBounds (10, 0, lw, 372);
         units[1]->fullHeight = getHeight() - 380; units[1]->setBounds (10, 380, lw, getHeight() - 380);
-        units[2]->fullHeight = 250; units[2]->setBounds (rx, 0, rw, 250);
-        units[3]->fullHeight = getHeight() - 258; units[3]->setBounds (rx, 258, rw, getHeight() - 258);
+        units[2]->fullHeight = 150; units[2]->setBounds (rx, 0, rw, 150);
+        units[3]->fullHeight = getHeight() - 158; units[3]->setBounds (rx, 158, rw, getHeight() - 158);
         paintFacade (tex, W, getHeight(), false);
         return;
     }
