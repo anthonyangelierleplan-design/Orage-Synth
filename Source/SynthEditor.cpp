@@ -822,13 +822,29 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
         // ---- rang 3 : pistes de modulation
         {
             auto* u = unit ("MODULATION LANES  (8 lanes, each drives any destination, with its own length)");
-            struct L { juce::ComboBox *dst, *len; KnobUnit *amt, *glide; LaneEditor* ed; juce::TextButton *rnd, *clr; Tag* tg; };
+            struct L { juce::ComboBox *dst, *len; KnobUnit *amt, *glide; LaneEditor* ed; juce::TextButton *rnd, *clr; Tag* tg; juce::Component* card; };
+            struct LaneCard : public juce::Component                         // v30 (nouvelle interface) : chaque piste dans son petit module en relief
+            {
+                LaneCard() { setInterceptsMouseClicks (false, false); }
+                void paint (juce::Graphics& g) override
+                {
+                    const auto& th = look::T();
+                    const auto b = getLocalBounds().toFloat().reduced (1.f);
+                    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRoundedRectangle (b.translated (0.f, 2.f), 7.f);
+                    g.setGradientFill (juce::ColourGradient (juce::Colour (th.panelTop).brighter (0.35f), 0.f, b.getY(), juce::Colour (th.panelBot).brighter (0.12f), 0.f, b.getBottom(), false));
+                    g.fillRoundedRectangle (b, 7.f);
+                    g.setColour (juce::Colour (th.led).withAlpha (0.9f)); g.fillRoundedRectangle (b.getX(), b.getY() + 6.f, 3.f, b.getHeight() - 12.f, 1.5f);
+                    g.setGradientFill (juce::ColourGradient (juce::Colour (th.metalHi).withAlpha (0.7f), 0.f, b.getY(), juce::Colour (th.metalLo).withAlpha (0.7f), 0.f, b.getBottom(), false));
+                    g.drawRoundedRectangle (b, 7.f, 1.3f);
+                }
+            };
             auto lanes = std::make_shared<std::vector<L>>();
             auto page = std::make_shared<int>(0);                                 // 0 : pistes 1-4, 1 : pistes 5-8
             for (int i = 0; i < kLanes; ++i)
             {
                 const juce::String q ("s_lane" + juce::String (i + 1));
                 L l;
+                { auto c = std::make_unique<LaneCard>(); l.card = c.get(); u->addChildComponent (*c); owned.push_back (std::move (c)); }   // ajoute avant le reste de la piste : dessous
                 l.dst = dstCombo (*u, (q + "Dst").toRawUTF8()); l.len = combo (*u, (q + "Len").toRawUTF8());
                 l.amt = knob (*u, (q + "Amt").toRawUTF8(), "AMOUNT", "-", "+"); l.glide = knob (*u, (q + "Glide").toRawUTF8(), "GLIDE");
                 l.ed = new LaneEditor (proc, i); { std::unique_ptr<juce::Component> o (l.ed); u->addAndMakeVisible (*l.ed); owned.push_back (std::move (o)); }
@@ -872,6 +888,7 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                 p1->setVisible (! modern::on); p2->setVisible (! modern::on);
                 addB->setVisible (modern::on);
                 for (auto* xb : *xs) xb->setVisible (false);
+                for (auto& l : *lanes) l.card->setVisible (false);
                 u->title = modern::on ? juce::String ("MODULATION LANES  (each drives any destination, with its own length)") : u->title;
                 if (modern::on)                                                   // v30 : pistes utilisees seulement, compactes : pas presque carres
                 {
@@ -885,15 +902,17 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                             c->setVisible (shown);
                         if (! shown) continue;
                         (*xs)[(size_t) i]->setVisible (true);
-                        const int y = r.getY() + (row++) * rh, x = r.getX();
+                        const int y0 = r.getY() + (row++) * rh;
+                        l.card->setVisible (true); l.card->setBounds (r.getX(), y0 + 2, r.getWidth(), rh - 4);
+                        const int y = y0 + 3, x = r.getX() + 10, h = rh - 8;
                         (*xs)[(size_t) i]->setBounds (x + 124, y + 1, 26, 12);
                         l.tg->setBounds (x, y + 1, 60, 12);
                         l.dst->setBounds (x, y + 14, 150, 20);
                         l.len->setBounds (x, y + 37, 88, 20); l.rnd->setBounds (x + 92, y + 37, 28, 20); l.clr->setBounds (x + 122, y + 37, 28, 20);
-                        l.amt->setBounds (x + 160, y, 80, rh - 2); l.glide->setBounds (x + 240, y, 80, rh - 2);
-                        const int ew = r.getWidth() - 330;
-                        const int eh = juce::jmin (rh - 6, (int) (((float) ew - 3.f * 7.f) / 16.f * 1.1f));
-                        l.ed->setBounds (x + 330, y + (rh - eh) / 2, ew, eh);
+                        l.amt->setBounds (x + 160, y, 80, h); l.glide->setBounds (x + 240, y, 80, h);
+                        const int ew = r.getRight() - 10 - (x + 330);
+                        const int eh = juce::jmin (h - 4, (int) (((float) ew - 3.f * 7.f) / 16.f * 1.1f));
+                        l.ed->setBounds (x + 330, y + (h - eh) / 2, ew, eh);
                     }
                     addB->setEnabled (row < kLanes);
                     addB->setBounds (r.getX(), r.getY() + row * rh + 8, 150, 26);
