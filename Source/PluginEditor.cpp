@@ -1825,9 +1825,7 @@ struct SettingsPanel : public juce::Component
             { "MPE BEND RANGE", "Must match the keyboard (MPE default: 48 semitones).",
               { "+/- 2 semitones", "+/- 12 semitones", "+/- 24 semitones", "+/- 48 semitones  (MPE default)" }, &p.mpeBend },
             { "MIDI TAKEOVER", "When a hardware knob does not match the plugin knob.",
-              { "Scale  (converges smoothly)", "Pickup  (waits to cross)", "Direct  (jumps)" }, &p.takeoverMode },
-            { "INTERFACE  (TRIAL)", "New : full MATRIX tab, up / down arrows on the rack modules, values under the knobs. Classic : as before. Sound and projects are not affected.",
-              { "Classic", "New  (MATRIX tab, arrows, values)" }, &uiStyle() } };
+              { "Scale  (converges smoothly)", "Pickup  (waits to cross)", "Direct  (jumps)" }, &p.takeoverMode } };
         uiStyle().store (modern::on ? 1 : 0);
         for (const auto& r : rows)
         {
@@ -1870,7 +1868,7 @@ struct SettingsPanel : public juce::Component
         if (wide())                                                            // v30 : fenetre en deux colonnes
         {
             const int cw = (getWidth() - 30) / 2;
-            static const int left[] { 1, 5, 6, 7, 11 }, right[] { 0, 2, 3, 4, 8, 9, 10 };
+            static const int left[] { 1, 5, 6, 7 }, right[] { 0, 2, 3, 4, 8, 9, 10 };
             const bool help = ! modern::on;                                        // v30 : textes d'aide retires en nouvelle interface (trop petits)
             const int step = help ? 64 : 46;
             for (auto& h : hints) h->setVisible (help);
@@ -1967,7 +1965,7 @@ OrageAudioProcessorEditor::OrageAudioProcessorEditor (OrageAudioProcessor& p, ju
     look::applyTheme (loadThemePref());
     OrageLookAndFeel::refreshAll();
 #if ORAGE_SYNTH
-    modern::on = modern::loadPref() == 1;
+    modern::on = true;                                                          // v30 : la nouvelle interface est definitive (l'ancienne est retiree)
 #endif
     shownModern = modern::on;
     rackView.getProperties().set ("modernZone", true);

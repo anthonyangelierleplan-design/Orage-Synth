@@ -2,7 +2,7 @@
 
 Synthé analogique sauvage (filtres modélisés d'après les circuits) et rack d'effets à lampes. Deux plugins, même design, même dépôt :
 
-- **Orage** (instrument VST3) : synthé 6 voix + rack d'effets. Onglets SYNTH / ARP / EFFECTS + volet MATRIX.
+- **Orage** (instrument VST3) : synthé 6 voix + rack d'effets. Onglets SYNTH / ARP / EFFECTS / MATRIX / SETTINGS (interface v30 : les matériaux d'Orage, avec la matrice en page entière, les flèches ↑ ↓ et la valeur sous chaque potard dans le rack).
 - **Orage FX** (effet VST3) : le rack d'effets seul, pour les pistes audio.
 
 ## Installer
@@ -13,8 +13,8 @@ Dézipper et copier `Orage.vst3` et `Orage FX.vst3` dans `C:\Program Files\Commo
 - **Sources** : 2 VCO SAW / PULSE / TRI / SIN, suréchantillonnés ; modèle **MS-10** (par défaut : les vraies ondes d'un Korg MS-10 mesurées note par note), analogique ou numérique propre ; phase libre ou recalée ; hard sync sans repliement, ring, bruit, glide ; vibrato du VCO 1 (LFO AMT, + WHEEL, + AFTER).
 - **FM** : linéaire (façon DX) ou exponentielle, FEEDBACK, KEY SCALE, 18 rapports, 17 caractères (CHARACTER) et DICE.
 - **Filtres circuit** : MS-10, LADDER CEM3320, SEM (morph LP / notch / HP) ; passe-haut **façon Behringer K-2 Rev 1** (6 dB/octave du MS-20 d'origine, mesuré ; il crie puis siffle tout seul à fond de PEAK), DRIVE (transparent à 0), KEY TRACK, LFO 2, courbe de réponse en direct. Les trois filtres sonnent **au même volume** à réglage égal (chacun garde son timbre).
-- **Enveloppes** ADSR filtre et ampli (LINK : l'enveloppe filtre pilote aussi le volume, l'enveloppe ampli devient ENV 2 libre), **4 LFO** de 0,05 à 1000 Hz (écran animé : l'onde défile comme sur un oscilloscope, à la vitesse du LFO), **wavefolder**.
-- **Matrice 16 slots** avec un sens par routage (avant / arrière / les deux), anneaux de modulation sur les potards (clic droit > Assigner à), **8 macros**.
+- **Enveloppes** ADSR filtre et ampli, plus **ENV 3** libre pour la matrice (avec LOOP : attaque / decay en boucle tant que la touche est tenue) ; **4 LFO** de 0,05 à 1000 Hz, vitesse continue (écran animé ; le S&H montre les vraies valeurs tirées) ; un LFO rapide sur le cutoff donne une vraie FM de filtre. (LINK n'existe plus que pour les anciens projets qui l'utilisaient.)
+- **Onglet MATRIX** : 16 routes en lignes (quantité en barre partant du centre, aperçu en direct, filtres OSC / FILTER / FX / ARP), sources réglables en cliquant (LFO, ENV 3, VELOCITY : volume / FM / courbe, AFTERTOUCH : vibrato / FM / courbe / réactivité, WHEEL : vibrato / pitch bend), **8 macros** renommables (clic droit). AFTERTOUCH suit la touche la plus appuyée (aftertouch polyphonique du Hydrasynth). Anneaux de modulation sur les potards (clic droit > Assigner à).
 - **KEY ASSIGN** : POLY / MONO / UNISON / SHARE / CHORD, HOLD ; changer de mode ne coupe pas la note.
 - **CHARACTER** (panneau MIXER) : l'instabilité d'un vieux MS-10. Chaque touche tombe un peu à côté (hauteur à ±7 cents, niveau à ±1 dB à fond), les potards (cutoff, résonance, PW, accord du VCO 2) dérivent lentement. À zéro : Orage parfaitement stable, comme avant.
 
@@ -28,16 +28,17 @@ Dézipper et copier `Orage.vst3` et `Orage FX.vst3` dans `C:\Program Files\Commo
 - **Chord Seq** : en SEQ, REC puis jouer ; les notes jouées ensemble (moins de 60 ms d'écart) vont dans le même pas, jusqu'à 6 notes, et le pas affiche le nom de l'accord (Fm7, D♭maj7, C/E…). Bouton **CHORD / 1 NOTE** (1 NOTE = une note par pas, comme avant). Molette sur un pas = transpose l'accord entier.
 - 7 modes d'arpège : UP, DOWN, UP-DN, PLAYED, RANDOM, CONVRG, **CHORD** (l'accord entier à chaque pas) ; 1 à 4 octaves.
 - **SEQ** : enregistrement pas à pas, calé sur le DAW.
-- **8 pistes de modulation** (destination, longueur, glide), aussi sources de la matrice.
+- **8 pistes de modulation** (destination, longueur, glide), aussi sources de la matrice : seules les pistes utilisées s'affichent (+ ADD LANE, X pour retirer), chacune dans son petit module, pas presque carrés. Colonne de gauche : OFF / ARP / SEQ, direction et octaves en boutons, HOLD / RUN / THRU, horloge.
 
 ## Effets (onglet EFFECTS / Orage FX)
-- 12 modules, rack réordonnable, bypass par module (ON / OFF = comparaison A/B, les réglages sont gardés ; un module **ajouté** au rack repart de ses réglages neutres) : OCTAVER, DISTORSION (avec incertitude), COLOR, FILTER, DESTROY, COMP (à lampe), SPRING, GATE, BBD DELAY, REVERB (shimmer, freeze), STUTTER, TAPE.
-- **PATCHBAY** (câbles audio et CV) **cachée par défaut** : sans câble, le rack joue les modules dans l'ordre. Le bouton **PATCH** (en haut à droite de l'onglet EFFECTS) la montre ; elle s'ouvre d'elle-même si le projet a des câbles (« PATCH · 3 câbles »). Les sorties de modulation et entrées CV suivent juste sous la liste audio ; les entrées des modules absents du rack sont listées en grisé.
-- **MODULATION** (LFO 1, LFO 2, S&H, suiveur d'enveloppe) dans un tiroir repliable.
+- 12 modules + **WAVEFOLDER** (il plie chaque note avant le filtre ; en tête du rack quand il sert), rack réordonnable (glisser ou flèches ↑ ↓), bypass par module (ON / OFF = comparaison A/B, les réglages sont gardés ; un module **ajouté** au rack repart de ses réglages neutres) : OCTAVER, DISTORSION (avec incertitude), COLOR, FILTER, DESTROY, COMP (à lampe), SPRING, GATE, BBD DELAY, REVERB (shimmer, freeze), STUTTER, TAPE.
+- **Orage FX seulement** : **PATCHBAY** (câbles audio et CV ; retirée d'Orage, où la matrice fait tout) **cachée par défaut** : sans câble, le rack joue les modules dans l'ordre. Le bouton **PATCH** (en haut à droite de l'onglet EFFECTS) la montre ; elle s'ouvre d'elle-même si le projet a des câbles (« PATCH · 3 câbles »). Les sorties de modulation et entrées CV suivent juste sous la liste audio ; les entrées des modules absents du rack sont listées en grisé.
+- **Orage FX seulement** : **MODULATION** (LFO 1, LFO 2, S&H, suiveur d'enveloppe) dans un tiroir repliable.
 - Faces animées (circuits qui s'allument avec le niveau). Tous les modules démarrent neutres.
 - **TAPE** (remplace CASSETTE / VHS) : un magnétophone à cassette calé sur un **Philips D6410** mesuré (cassette type I). DRIVE (saturation de bande, 50 % = passe propre du Philips, 100 % = passe saturée), ALC (compression automatique d'enregistrement), COLOR (grave en moins, bosse d'aigus vers 8 kHz, plus rien au-dessus de 12 kHz), WOW et FLUTTER (50 % = Philips, au-delà : bande qui tangue), HISS (souffle, 100 % = celui du Philips, premiers crans discrets), HUM (50 Hz, 10 % = Philips), MIX, MONO. Tout à zéro : le son passe sans changement. Les projets d'avant gardent l'ancien CASSETTE dans le même emplacement (bouton « → TAPE » pour changer).
 
 ## MIDI et SETTINGS
+- **SETTINGS** est un onglet (deux colonnes : son / clavier et MIDI). L'oscilloscope de l'en-tête (clic sur la lampe) est stable : il mesure la période de la note et affiche toujours 2 périodes.
 - Carte CC de l'**Hydrasynth** par défaut, MIDI learn par clic droit, reprise SCALE / PICKUP / DIRECT, lissage MIDI, courbe et réactivité de l'aftertouch.
 - **MPE** (pression, slide CC74 et bend par note), **profil Osmose CE** (SETTINGS > CONTROLLER).
 - Program Change → preset d'usine, pédale de sustain (arpège compris), étendue du pitch bend réglable, macros sur CC 16 à 23.
