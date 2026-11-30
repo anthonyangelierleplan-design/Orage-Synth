@@ -187,7 +187,9 @@ const std::vector<SynDef>& synDefs()
         B ("s_envLink", "Env Link (Filter Env drives Amp)", false);                                                       // LINK des enveloppes (v22d)
         C ("s_env2Dst", "Env 2 Destination", "Off|VCO2 Pitch|VCO1+2 Pitch|FM|PWM|Wavefold|VCO2 Level|Ring", 0);  F ("s_env2Amt", "Env 2 Amount", -1, 1, 0);
         B ("s_seqChord", "Step Record Chord", true);                                                                      // Chord Seq (v24) : en REC, les notes jouees ensemble vont dans le meme pas
-        F ("s_char", "Character", 0, 1, 0);                                                                               // v28 : instabilite facon vieux MS-10 (0 = Orage stable, comme avant)
+        F ("s_char", "Character", 0, 1, 0);
+        B ("s_foldShow", "Wavefolder In Rack", false);  B ("s_foldByp", "Wavefolder Bypass", false);                    // v30 : le WAVEFOLDER est un module du rack EFFECTS (il plie toujours chaque note, avant le filtre)
+        F ("s_velAmp", "Velocity To Volume", 0, 1, 0.65f);  C ("s_velCurve", "Velocity Curve", "Soft|Linear|Hard", 1);  // v30 : reglages de la source VELOCITY (defaut = comportement d'avant)                                                                               // v28 : instabilite facon vieux MS-10 (0 = Orage stable, comme avant)
         return v;
     }();
     return defs;
@@ -353,13 +355,13 @@ void v18_Ocean_Floor (OrageAudioProcessor& p)
 }
 void v18_Tidal_Choir (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_tune2",0.08f},{"s_lvl1",0.55f},{"s_lvl2",0.5f},{"s_noise",0.06f},{"s_ftype",2},{"s_semMorph",0.3f},{"s_lpf",0.5f},{"s_lpfRes",0.55f},{"s_aA",0.7f},{"s_aS",0.9f},{"s_aR",0.85f},{"s_l1Rate",0.14f},{"s_l2Rate",0.09f},{"revMix",0.5f},{"revDecay",0.85f},{"revSize",0.85f},{"revShimmer",0.2f},{"output",-9.1f} });
+    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_tune2",0.08f},{"s_lvl1",0.55f},{"s_lvl2",0.5f},{"s_noise",0.245f},{"s_ftype",2},{"s_semMorph",0.3f},{"s_lpf",0.5f},{"s_lpfRes",0.55f},{"s_aA",0.7f},{"s_aS",0.9f},{"s_aR",0.85f},{"s_l1Rate",0.14f},{"s_l2Rate",0.09f},{"revMix",0.5f},{"revDecay",0.85f},{"revSize",0.85f},{"revShimmer",0.2f},{"output",-9.1f} });
     M (p, 1, MsLfo1, MdMorph, 0.25f);
     M (p, 2, MsLfo2, MdLpf, 0.1f);
 }
 void v18_Amber_Strings (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_tune2",0.2f},{"s_lvl1",0.6f},{"s_lvl2",0.6f},{"s_noise",0.02f},{"s_ftype",2},{"s_lpf",0.62f},{"s_lpfRes",0.18f},{"s_aA",0.6f},{"s_aS",0.9f},{"s_aR",0.75f},{"bbdTime",0.12f},{"bbdFb",0.1f},{"bbdMod",1},{"bbdMix",0.35f},{"bbdPing",0},{"revMix",0.3f},{"revDecay",0.65f},{"compType",1},{"compAmt",0.25f},{"power",0.15f},{"s_l2Rate",0.3f},{"output",-10.6f} });
+    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_tune2",0.2f},{"s_lvl1",0.6f},{"s_lvl2",0.6f},{"s_noise",0.141f},{"s_ftype",2},{"s_lpf",0.62f},{"s_lpfRes",0.18f},{"s_aA",0.6f},{"s_aS",0.9f},{"s_aR",0.75f},{"bbdTime",0.12f},{"bbdFb",0.1f},{"bbdMod",1},{"bbdMix",0.35f},{"bbdPing",0},{"revMix",0.3f},{"revDecay",0.65f},{"compType",1},{"compAmt",0.25f},{"power",0.15f},{"s_l2Rate",0.3f},{"output",-10.6f} });
     M (p, 1, MsVel, MdLpf, 0.1f);
     M (p, 2, MsLfo2, MdPitch, 0.008f);
 }
@@ -371,7 +373,7 @@ void v18_Cold_Aurora (OrageAudioProcessor& p)
 }
 void v18_Dust_Bowl (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_oct2",1},{"s_tune2",0.15f},{"s_lvl2",0.6f},{"s_noise",0.12f},{"s_ftype",1},{"s_lpf",0.4f},{"s_lpfRes",0.3f},{"s_drive",0.35f},{"s_aA",0.55f},{"s_aS",0.9f},{"s_aR",0.7f},{"power",0.3f},{"bbdTime",0.4f},{"bbdFb",0.3f},{"bbdMix",0.25f},{"bbdTone",0.4f},{"bbdMod",0.5f},{"revMix",0.35f},{"revDecay",0.7f},{"compType",1},{"compAmt",0.3f},{"output",-10} });
+    S (p, { {"s_wave1",0},{"s_wave2",0},{"s_oct2",1},{"s_tune2",0.15f},{"s_lvl2",0.6f},{"s_noise",0.346f},{"s_ftype",1},{"s_lpf",0.4f},{"s_lpfRes",0.3f},{"s_drive",0.35f},{"s_aA",0.55f},{"s_aS",0.9f},{"s_aR",0.7f},{"power",0.3f},{"bbdTime",0.4f},{"bbdFb",0.3f},{"bbdMix",0.25f},{"bbdTone",0.4f},{"bbdMod",0.5f},{"revMix",0.35f},{"revDecay",0.7f},{"compType",1},{"compAmt",0.3f},{"output",-10} });
     M (p, 1, MsLfo1, MdLpf, 0.06f);
 }
 void v18_Moon_Sync (OrageAudioProcessor& p)
@@ -387,7 +389,7 @@ void v18_Warm_Brass_Pad (OrageAudioProcessor& p)
 }
 void v18_Hollow_Wind (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",2},{"s_lvl1",0.4f},{"s_noise",0.3f},{"s_ftype",2},{"s_semMorph",0.45f},{"s_lpf",0.55f},{"s_lpfRes",0.6f},{"s_aA",0.8f},{"s_aS",0.95f},{"s_aR",0.9f},{"s_l1Rate",0.15f},{"s_l2Rate",0.07f},{"revMix",0.5f},{"revDecay",0.88f},{"revSize",0.9f},{"output",-2} });
+    S (p, { {"s_wave1",2},{"s_lvl1",0.4f},{"s_noise",0.548f},{"s_ftype",2},{"s_semMorph",0.45f},{"s_lpf",0.55f},{"s_lpfRes",0.6f},{"s_aA",0.8f},{"s_aS",0.95f},{"s_aR",0.9f},{"s_l1Rate",0.15f},{"s_l2Rate",0.07f},{"revMix",0.5f},{"revDecay",0.88f},{"revSize",0.9f},{"output",-2} });
     M (p, 1, MsLfo1, MdMorph, 0.2f);
     M (p, 2, MsLfo2, MdLpf, 0.15f);
     M (p, 3, MsPolyAT, MdNoise, 0.3f);
@@ -465,7 +467,7 @@ void v18_Hoover_Low (OrageAudioProcessor& p)
 }
 void v18_Fold_Bass (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",2},{"s_oct1",1},{"s_wave2",2},{"s_oct2",1},{"s_lvl2",0.5f},{"s_fold",0.45f},{"s_foldSym",0.2f},{"s_ftype",1},{"s_lpf",0.5f},{"s_lpfRes",0.3f},{"s_fltEnv",0.3f},{"s_fD",0.3f},{"s_fS",0.2f},{"s_aS",0.9f},{"s_aR",0.15f},{"power",0.3f},{"compType",1},{"compAmt",0.35f},{"output",-6.3f} });
+    S (p, { {"s_wave1",2},{"s_oct1",1},{"s_wave2",2},{"s_oct2",1},{"s_lvl2",0.5f},{"s_fold",0.45f},{"s_foldSym",0.068f},{"s_ftype",1},{"s_lpf",0.5f},{"s_lpfRes",0.3f},{"s_fltEnv",0.3f},{"s_fD",0.3f},{"s_fS",0.2f},{"s_aS",0.9f},{"s_aR",0.15f},{"power",0.3f},{"compType",1},{"compAmt",0.35f},{"output",-6.3f} });
     M (p, 1, MsEnv, MdFold, 0.4f);
 }
 void v18_Square_Bass_78 (OrageAudioProcessor& p)
@@ -519,7 +521,7 @@ void v18_Pulse_Width_Lead (OrageAudioProcessor& p)
 }
 void v18_Wavefold_Lead (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",2},{"s_wave2",0},{"s_lvl2",0.35f},{"s_tune2",0.1f},{"s_fold",0.5f},{"s_foldSym",0.2f},{"s_ftype",0},{"s_lpf",0.75f},{"s_lpfRes",0.4f},{"s_aS",0.9f},{"s_aR",0.3f},{"s_l1Rate",0.3f},{"bbdMix",0.3f},{"bbdTime",0.55f},{"bbdFb",0.45f},{"revMix",0.15f},{"output",-2.3f} });
+    S (p, { {"s_wave1",2},{"s_wave2",0},{"s_lvl2",0.35f},{"s_tune2",0.1f},{"s_fold",0.5f},{"s_foldSym",0.075f},{"s_ftype",0},{"s_lpf",0.75f},{"s_lpfRes",0.4f},{"s_aS",0.9f},{"s_aR",0.3f},{"s_l1Rate",0.3f},{"bbdMix",0.3f},{"bbdTime",0.55f},{"bbdFb",0.45f},{"revMix",0.15f},{"output",-2.3f} });
     M (p, 1, MsEnv, MdFold, 0.5f);
     M (p, 2, MsLfo1, MdFold, 0.25f);
 }
@@ -684,7 +686,7 @@ void v18_Stutter_Sequencer (OrageAudioProcessor& p)
 }
 void v18_Wind_Machine (OrageAudioProcessor& p)
 {
-    S (p, { {"s_lvl1",0},{"s_noise",1},{"s_ftype",1},{"s_lpf",0.55f},{"s_lpfRes",0.5f},{"s_l4Rate",0.3f},{"s_l4Wave",4},{"s_l4Slew",0.5f},{"s_aA",0.6f},{"s_aS",1},{"s_aR",0.8f},{"revMix",0.5f},{"revDecay",0.8f},{"output",5.9f} });
+    S (p, { {"s_lvl1",0},{"s_noise",1.f},{"s_ftype",1},{"s_lpf",0.55f},{"s_lpfRes",0.5f},{"s_l4Rate",0.3f},{"s_l4Wave",4},{"s_l4Slew",0.5f},{"s_aA",0.6f},{"s_aS",1},{"s_aR",0.8f},{"revMix",0.5f},{"revDecay",0.8f},{"output",5.9f} });
     M (p, 1, MsLfo4, MdLpf, 0.12f);
     M (p, 2, MsPolyAT, MdLpf, 0.15f);
 }
@@ -701,7 +703,7 @@ void v18_Alien_Choir (OrageAudioProcessor& p)
 }
 void v18_Thunder_Drone (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",0},{"s_oct1",0},{"s_wave2",1},{"s_oct2",0},{"s_lvl2",0.5f},{"s_noise",0.3f},{"s_ftype",1},{"s_lpf",0.25f},{"s_lpfRes",0.4f},{"s_aA",0.5f},{"s_aS",1},{"s_aR",0.8f},{"power",0.6f},{"material",2},{"lightning",0.2f},{"revMix",0.5f},{"revDecay",0.9f},{"revDamp",0.6f},{"output",-18.8f} });
+    S (p, { {"s_wave1",0},{"s_oct1",0},{"s_wave2",1},{"s_oct2",0},{"s_lvl2",0.5f},{"s_noise",0.548f},{"s_ftype",1},{"s_lpf",0.25f},{"s_lpfRes",0.4f},{"s_aA",0.5f},{"s_aS",1},{"s_aR",0.8f},{"power",0.6f},{"material",2},{"lightning",0.2f},{"revMix",0.5f},{"revDecay",0.9f},{"revDamp",0.6f},{"output",-18.8f} });
     M (p, 1, MsMac1, MdDrive, 0.3f);
 }
 void v18_Ring_Wobble (OrageAudioProcessor& p)
@@ -717,7 +719,7 @@ void v18_Sample_And_Hold_Cloud (OrageAudioProcessor& p)
 }
 void v18_Noise_Riser (OrageAudioProcessor& p)
 {
-    S (p, { {"s_lvl1",0.1f},{"s_noise",0.7f},{"s_ftype",1},{"s_lpf",0.2f},{"s_lpfRes",0.7f},{"s_fltEnv",0.9f},{"s_fA",0.95f},{"s_fD",0.9f},{"s_fS",1},{"s_aA",0.5f},{"s_aS",1},{"s_aR",0.5f},{"revMix",0.4f},{"revDecay",0.7f},{"output",4.3f} });
+    S (p, { {"s_lvl1",0.1f},{"s_noise",0.837f},{"s_ftype",1},{"s_lpf",0.2f},{"s_lpfRes",0.7f},{"s_fltEnv",0.9f},{"s_fA",0.95f},{"s_fD",0.9f},{"s_fS",1},{"s_aA",0.5f},{"s_aS",1},{"s_aR",0.5f},{"revMix",0.4f},{"revDecay",0.7f},{"output",4.3f} });
     M (p, 1, MsEnv, MdReso, 0.05f);
 }
 void v18_Dark_Drone (OrageAudioProcessor& p)
@@ -781,7 +783,7 @@ void v23_Half_Speed_Memory (OrageAudioProcessor& p)
 }
 void v23_Rainy_Projector (OrageAudioProcessor& p)
 {
-    S (p, { {"s_wave1",2},{"s_wave2",0},{"s_oct2",1},{"s_tune2",7.1f},{"s_lvl1",0.6f},{"s_lvl2",0.3f},{"s_noise",0.15f},{"s_ftype",2},{"s_lpf",0.45f},{"s_lpfRes",0.3f},{"s_aA",0.75f},{"s_aS",0.9f},{"s_aR",0.85f},{"s_l1Rate",0.08f},
+    S (p, { {"s_wave1",2},{"s_wave2",0},{"s_oct2",1},{"s_tune2",7.1f},{"s_lvl1",0.6f},{"s_lvl2",0.3f},{"s_noise",0.387f},{"s_ftype",2},{"s_lpf",0.45f},{"s_lpfRes",0.3f},{"s_aA",0.75f},{"s_aS",0.9f},{"s_aR",0.85f},{"s_l1Rate",0.08f},
             {"revMix",0.5f},{"revDecay",0.88f},{"revSize",0.85f},{"revDamp",0.6f},
             {"tpDrive",0.45f},{"tpAlc",0.5f},{"tpColor",0.85f},{"tpWow",0.9f},{"tpFlutter",0.65f},{"tpHiss",0.35f},{"tpHum",0.1f},{"tpMono",1},{"output",6.7f} });
     M (p, 1, MsLfo1, MdLpf, 0.15f);
@@ -849,7 +851,7 @@ void v27_Gospel_Bars (OrageAudioProcessor& p)
 void v27_Cathedral_Pipes (OrageAudioProcessor& p)
 {   // orgue a tuyaux : 8' + 16', attaque d'air, grande nef
     S (p, { {"s_wave1",0},{"s_wave2",1},{"s_oct2",1},{"s_lvl1",0.6f},{"s_lvl2",0.4f},{"s_pw2",0.4f},{"s_ftype",2},{"s_lpf",0.52f},{"s_lpfRes",0.05f},{"s_key",0.8f},
-            {"s_fltEnv",0.12f},{"s_fA",0.3f},{"s_fD",0.6f},{"s_fS",0.6f},{"s_aA",0.28f},{"s_aD",0.5f},{"s_aS",1.f},{"s_aR",0.55f},{"s_noise",0.04f},
+            {"s_fltEnv",0.12f},{"s_fA",0.3f},{"s_fD",0.6f},{"s_fS",0.6f},{"s_aA",0.28f},{"s_aD",0.5f},{"s_aS",1.f},{"s_aR",0.55f},{"s_noise",0.2f},
             {"revMix",0.42f},{"revSize",0.95f},{"revDecay",0.85f},{"revPre",0.2f},{"output",-7.5f} });
 }
 void v27_Transistor_Combo (OrageAudioProcessor& p)
@@ -862,7 +864,7 @@ void v27_Transistor_Combo (OrageAudioProcessor& p)
 void v27_Haunted_Harmonium (OrageAudioProcessor& p)
 {   // harmonium a anches passe sur une vieille cassette : triangle + impulsion, souffle, pleurage
     S (p, { {"s_wave1",2},{"s_wave2",1},{"s_pw2",0.35f},{"s_tune2",0.06f},{"s_lvl1",0.7f},{"s_lvl2",0.4f},{"s_ftype",2},{"s_lpf",0.58f},{"s_lpfRes",0.1f},{"s_key",0.7f},
-            {"s_fltEnv",0.f},{"s_aA",0.14f},{"s_aD",0.4f},{"s_aS",1.f},{"s_aR",0.3f},{"s_noise",0.03f},
+            {"s_fltEnv",0.f},{"s_aA",0.14f},{"s_aD",0.4f},{"s_aS",1.f},{"s_aR",0.3f},{"s_noise",0.173f},
             {"tpDrive",0.35f},{"tpColor",0.5f},{"tpWow",0.35f},{"tpFlutter",0.25f},{"tpHiss",0.12f},{"revMix",0.25f},{"revDecay",0.65f},{"output",-1.6f} });
 }
 #endif
@@ -1185,6 +1187,8 @@ orage::SynthParams OrageAudioProcessor::readSynth()
     s.envLink = b(); s.env2Dst = n(); s.env2Amt = f();
     seqChord = b();
     s.character = f();
+    f(); s.foldByp = b() ? 1 : 0;                                          // s_foldShow : seulement l'affichage du module
+    s.velAmp = f(); s.velCurve = n();
     jassert (i == rawSyn.size());
     s.quality = quality.load();
     {                                                                       // lissage des reglages (pas de crenelage quand on tourne un potard MIDI 7 bits)
@@ -1477,6 +1481,7 @@ juce::ValueTree OrageAudioProcessor::captureState()
     state.setProperty ("rack", juce::String (engine.serializeRack()), nullptr);
     state.setProperty ("bypass", (int) engine.bypassMask.load(), nullptr);
     state.setProperty ("presetName", presetName, nullptr);
+    { juce::String mn; for (auto& s : macroNames) mn << s.replace ("|", "/") << "|"; state.setProperty ("macroNames", mn, nullptr); }   // v30 : noms des macros
     state.setProperty ("category", presetCategory, nullptr);
     state.setProperty ("hdr", headerScope.load(), nullptr);
     { juce::String c; for (int k = 0; k < chordN; ++k) c << chordIv[k] << ","; state.setProperty ("chord", c, nullptr); }
@@ -1542,6 +1547,10 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
     engine.bypassMask.store ((uint32_t) (int) state.getProperty ("bypass", 0));
     presetName = state.getProperty ("presetName", "Init").toString();
     presetCategory = state.getProperty ("category", "").toString();
+    {   // v30 : noms des macros (vides = nom automatique)
+        juce::StringArray mn; mn.addTokens (state.getProperty ("macroNames", "").toString(), "|", "");
+        for (int k = 0; k < 8; ++k) macroNames[k] = k < mn.size() ? mn[k] : juce::String();
+    }
     headerScope.store ((int) state.getProperty ("hdr", 0));
     {
         const auto cs = state.getProperty ("chord", "").toString();
@@ -1777,6 +1786,7 @@ void OrageAudioProcessor::loadFactoryPreset (int i)
 #endif
     engine.clearPatch();
     engine.bypassMask.store (0);
+    for (auto& s : macroNames) s.clear();
     if (i == 0) engine.setRack ({ NBbd, NSpring }); else engine.setDefaultRack();      // Init = delay + spring (mix a zero) ; tous les modules pour les autres ; les autres presets utilisent tous les modules
     if (i != 0 && juce::String (kFactory[i].category) == "Rack FX") legacyFxDefaults (*this);
     if (i != 0) setParamReal ("s_drive", 0.2f);                                     // v29 : les presets d'usine gardent l'ancien DRIVE par defaut (20 %) ; seul Init passe a 0

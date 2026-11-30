@@ -34,6 +34,7 @@ void paintFacade (juce::Image& img, int W, int H, bool frame);     // fond de fa
 
 constexpr int kHeaderH = 96;      // hauteur de l'en-tete (une seule lampe)
 constexpr int kFxH = 832;         // hauteur de conception de l'editeur d'effets
+constexpr int kFoldNode = 99;     // v30 : module WAVEFOLDER du rack (synthe) : pas un noeud audio du moteur, il agit dans chaque voix
 
 class OrageAudioProcessorEditor;
 class RackView;
@@ -412,6 +413,10 @@ private:
     std::vector<std::unique_ptr<juce::TextButton>> tiles;       // une par module audio
     std::vector<int> tilePos;                                   // rang d'affichage de chaque tuile : les modules du rack d'abord, dans l'ordre du rack
     void layoutTiles();
+    juce::TextButton foldTile;
+    bool foldVisible() const;
+    void removeFold();
+    uint32_t rackHash() const;
     PatchBay patchBay;
     PatchPanel patchPanel { *this };
     std::unique_ptr<OrageDialog> dialog;

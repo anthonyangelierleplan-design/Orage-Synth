@@ -186,9 +186,9 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void rebuild();                                 // changement de theme
-    struct Row; struct Tile; struct Heads; struct RouteTags;
-    void selectLfo (int i);
-    int selectedLfo() const { return selLfo; }
+    struct Row; struct Tile; struct Heads; struct RouteTags; struct BigCurve;
+    void selectSource (int src);                    // tuile cliquee : LFO, ENV AMP, VELOCITY, AFTERTOUCH, WHEEL
+    int selectedSrc() const { return selSrc; }
     OrageAudioProcessor& proc;
 private:
     void timerCallback() override;
@@ -205,7 +205,12 @@ private:
     int filter = 0, used = 0, tick = 0;
     juce::String sig;
     std::vector<std::unique_ptr<Tile>> tiles;
-    int selLfo = 0;
+    int selSrc = 0; bool shownLink = false;
+    std::unique_ptr<BigCurve> bigCurve;
+    std::vector<std::unique_ptr<juce::ComboBox>> edCombos;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> edComboAtt;
+    std::unique_ptr<LedToggle> link;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> linkAtt;
     std::unique_ptr<LfoView> lfoView;
     std::vector<std::unique_ptr<KnobUnit>> lfoKnobs, macroKnobs;
     std::unique_ptr<juce::ComboBox> lfoSync;

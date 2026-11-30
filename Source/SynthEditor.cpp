@@ -968,12 +968,7 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
         };
     }
 
-    // ---- bandeau du bas (indices 7..11) : wavefolder, macros, jeu
-    {
-        auto* u = unit ("WAVEFOLDER");
-        auto* a = knob (*u, "s_fold", "FOLD"); auto* b = knob (*u, "s_foldSym", "SYMMETRY", "-", "+");
-        u->layoutFn = [=] (juce::Rectangle<int> r) { const int cw = juce::jmin (96, r.getWidth() / 2 - 2); place (r, { a, b }, (r.getWidth() - 2 * cw) / 2, cw); };
-    }
+    // ---- bandeau du bas (indices 7..10) : macros, jeu, FM, ARP (v30 : le WAVEFOLDER est devenu un module du rack EFFECTS)
     {
         auto* u = unit ("MACROS");
         auto ks = std::make_shared<std::vector<KnobUnit*>>();
@@ -1141,6 +1136,7 @@ void SynthPanel::timerCallback()
     {
         juce::String name = "MACRO " + juce::String ((int) k + 1);
         if (proc.isLearning ("s_m" + juce::String ((int) k + 1))) name = "LEARN CC...";
+        else if (proc.macroNames[k].isNotEmpty()) name = proc.macroNames[k];          // v30 : nom donne par l'utilisateur (clic droit > Renommer)
         else
             for (int sl = 1; sl <= kSlots; ++sl)
             {
@@ -1187,7 +1183,7 @@ void SynthPanel::resized()
         units[3]->fullHeight = 496; units[3]->setBounds (cx + srcW + gap, 0, fltW, 496);
         const int eh[3] { 146, 146, 188 }; int y = 0;
         for (int k = 0; k < 3; ++k) { units[(size_t) (4 + k)]->fullHeight = eh[k]; units[(size_t) (4 + k)]->setBounds (W - 10 - envW, y, envW, eh[k]); y += eh[k] + gap; }
-        row (504, 224, { { 10, 430.f }, { 7, 168.f }, { 8, 298.f }, { 9, 250.f }, { 11, 190.f } });
+        row (504, 224, { { 9, 480.f }, { 7, 336.f }, { 8, 310.f }, { 10, 210.f } });
     }
     paintFacade (tex, W, getHeight(), false);
 }
@@ -1473,16 +1469,17 @@ struct MatrixPage::Tile : public juce::Component
 {
     Tile (MatrixPage& p, int s, const char* nm) : page (p), src (s), name (nm) {}
     bool isLfo() const { return src >= MsLfo1 && src <= MsLfo4; }
+    bool busy() const { return src == MsAmpEnv && rawOf (page.proc.apvts, "s_envLink") < 0.5f; }     // ENV 2 occupee par le volume (LINK off)
     void paint (juce::Graphics& g) override
     {
         const auto b = getLocalBounds().toFloat().reduced (1.f);
-        const bool sel = isLfo() && page.selectedLfo() == src - MsLfo1;
+        const bool sel = page.selectedSrc() == src;
         const auto col = srcColour (src);
         drawWell (g, b);
         if (sel) { g.setColour (juce::Colour (look::T().led)); g.drawRoundedRectangle (b.reduced (0.5f), 3.f, 1.6f); }
-        g.setFont (bold (11.f)); g.setColour (sel ? juce::Colour (look::T().led).brighter (0.3f) : ink());
+        g.setFont (bold (11.f)); g.setColour ((sel ? juce::Colour (look::T().led).brighter (0.3f) : ink()).withMultipliedAlpha (busy() ? 0.4f : 1.f));
         g.drawText (name, 8, 5, getWidth() - 12, 14, juce::Justification::centredLeft, false);
-        drawSrcCurve (g, { 8.f, 24.f, b.getWidth() - 14.f, b.getHeight() - 46.f }, src, page.proc.synth, page.proc.apvts, col, 1.5f);
+        drawSrcCurve (g, { 8.f, 24.f, b.getWidth() - 14.f, b.getHeight() - 46.f }, src, page.proc.synth, page.proc.apvts, col.withMultipliedAlpha (busy() ? 0.35f : 1.f), 1.5f);
         int routes = 0;
         for (int s = 1; s <= kSlots; ++s) if (juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Src"))) == src && juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dst"))) > 0) ++routes;
         juce::String foot;
@@ -1494,11 +1491,12 @@ struct MatrixPage::Tile : public juce::Component
             foot = sy > 0 ? juce::String (kLfoDivNames[juce::jlimit (0, 13, sy)]) : juce::String (hz, hz < 10.f ? 2 : 1) + " Hz";
             if (routes > 0) foot << u8 (" \xc2\xb7 ") << routes << (routes > 1 ? " routes" : " route");
         }
+        else if (busy()) foot = "LINK off : busy";
         else foot = routes > 0 ? juce::String (routes) + (routes > 1 ? " routes" : " route") : u8 ("\xe2\x80\x94");
         g.setFont (plain (10.f)); g.setColour (trimC());
         g.drawText (foot, 8, getHeight() - 19, getWidth() - 12, 14, juce::Justification::centredLeft, false);
     }
-    void mouseUp (const juce::MouseEvent&) override { if (isLfo()) page.selectLfo (src - MsLfo1); }
+    void mouseUp (const juce::MouseEvent&) override { page.selectSource (src); }
     MatrixPage& page; int src; juce::String name;
 };
 
@@ -1510,11 +1508,11 @@ struct MatrixPage::RouteTags : public juce::Component
     {
         int x = 0;
         g.setFont (bold (10.f));
-        const auto col = srcColour (MsLfo1);
+        const auto col = srcColour (page.selectedSrc());
         bool any = false;
         for (int s = 1; s <= kSlots; ++s)
         {
-            if (juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Src"))) != MsLfo1 + page.selectedLfo()) continue;
+            if (juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Src"))) != page.selectedSrc()) continue;
             const int d = juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dst")));
             if (d <= 0) continue;
             const int dirv = juce::roundToInt (rawOf (page.proc.apvts, slotId (s, "Dir")));
@@ -1527,7 +1525,51 @@ struct MatrixPage::RouteTags : public juce::Component
             g.setColour (col.brighter (0.35f)); g.drawText (t, x, 0, tw, getHeight(), juce::Justification::centred, false);
             x += tw + 6; any = true;
         }
-        if (! any) { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText ("no route yet : pick LFO " + juce::String (page.selectedLfo() + 1) + " as a source above", getLocalBounds(), juce::Justification::centredLeft, false); }
+        if (! any) { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText (juce::String ("no route yet : pick ") + kModSrcNames[page.selectedSrc()] + " as a source above", getLocalBounds(), juce::Justification::centredLeft, false); }
+    }
+    MatrixPage& page;
+};
+
+// grand apercu d'une source de jeu : la courbe reglee (velocite, aftertouch), la molette, ou l'enveloppe ENV 2
+struct MatrixPage::BigCurve : public juce::Component
+{
+    explicit BigCurve (MatrixPage& p) : page (p) { setInterceptsMouseClicks (false, false); }
+    void paint (juce::Graphics& g) override
+    {
+        const auto b = getLocalBounds().toFloat();
+        g.setColour (juce::Colour (0xff050506)); g.fillRect (b);
+        g.setColour (juce::Colour (0xff3a1c10));
+        for (int i = 1; i < 4; ++i) { g.drawHorizontalLine ((int) (b.getY() + b.getHeight() * (float) i / 4.f), b.getX() + 2.f, b.getRight() - 2.f); g.drawVerticalLine ((int) (b.getX() + b.getWidth() * (float) i / 4.f), b.getY() + 2.f, b.getBottom() - 2.f); }
+        const int s = page.selectedSrc();
+        auto& a = page.proc.apvts;
+        const auto in = b.reduced (14.f, 12.f);
+        juce::Path p;
+        auto plot = [&] (std::function<float (float)> f) { for (int k = 0; k <= 200; ++k) { const float u = (float) k / 200.f, y = in.getBottom() - juce::jlimit (0.f, 1.f, f (u)) * in.getHeight(); if (k == 0) p.startNewSubPath (in.getX() + u * in.getWidth(), y); else p.lineTo (in.getX() + u * in.getWidth(), y); } };
+        juce::String note;
+        if (s == MsVel) { const int c = juce::roundToInt (rawOf (a, "s_velCurve")); plot ([c] (float u) { return c == 1 ? u : std::pow (u, c == 0 ? 0.6f : 1.8f); }); note = "how hard you play  >  modulation"; }
+        else if (s == MsChanAT || s == MsPolyAT) { plot ([this] (float u) { return page.proc.atShape (u); }); note = "key pressure  >  modulation"; }
+        else if (s == MsWheel) { plot ([] (float u) { return u; }); note = "mod wheel position  >  modulation"; }
+        else if (s == MsAmpEnv)
+        {
+            if (rawOf (a, "s_envLink") < 0.5f)
+            {
+                g.setColour (look::print.withAlpha (0.8f)); g.setFont (bold (12.f));
+                g.drawFittedText ("ENV 2 is driving the volume.\nTurn LINK on : the filter envelope then drives the volume too,\nand ENV 2 becomes free for the matrix.", b.reduced (20.f).toNearestInt(), juce::Justification::centred, 4);
+            }
+            else
+            {   // forme de l'enveloppe : A, D, S (tenue), R
+                auto t = [&] (const char* id) { return 0.15f + 0.85f * rawOf (a, id); };
+                const float ta = t ("s_aA"), td = t ("s_aD"), tr = t ("s_aR"), sus = rawOf (a, "s_aS"), hold = 0.8f, tot = ta + td + hold + tr;
+                const float x0 = in.getX(), w = in.getWidth(), yb = in.getBottom(), h = in.getHeight();
+                p.startNewSubPath (x0, yb); p.lineTo (x0 + w * ta / tot, in.getY());
+                p.lineTo (x0 + w * (ta + td) / tot, yb - sus * h); p.lineTo (x0 + w * (ta + td + hold) / tot, yb - sus * h); p.lineTo (x0 + w, yb);
+                note = "ENV 2 (free) : attack  decay  sustain  release";
+            }
+        }
+        g.setColour (juce::Colour (0xffff7a1a).withAlpha (0.3f)); g.strokePath (p, juce::PathStrokeType (4.f));
+        g.setColour (juce::Colour (0xffffb05a)); g.strokePath (p, juce::PathStrokeType (1.8f));
+        if (note.isNotEmpty()) { g.setColour (look::print.withAlpha (0.55f)); g.setFont (plain (10.f)); g.drawText (note, in.toNearestInt().removeFromTop (14), juce::Justification::centredLeft, false); }
+        g.setColour (juce::Colour (0xffe9e5d8).withAlpha (0.6f)); g.drawRect (b, 1.2f);
     }
     MatrixPage& page;
 };
@@ -1563,7 +1605,7 @@ MatrixPage::MatrixPage (OrageAudioProcessor& p) : proc (p)
     };
 
     const struct { int s; const char* n; } t[] { { MsLfo1, "LFO 1" }, { MsLfo2, "LFO 2" }, { MsLfo3, "LFO 3" }, { MsLfo4, "LFO 4" },
-                                                 { MsEnv, "ENV FLT" }, { MsVel, "VELOCITY" }, { MsWheel, "WHEEL" }, { MsChanAT, "AFTERTOUCH" } };
+                                                 { MsAmpEnv, "ENV AMP" }, { MsVel, "VELOCITY" }, { MsWheel, "WHEEL" }, { MsChanAT, "AFTERTOUCH" } };
     for (const auto& x : t) { tiles.push_back (std::make_unique<Tile> (*this, x.s, x.n)); uSrc->addAndMakeVisible (*tiles.back()); }
     uSrc->layoutFn = [this] (juce::Rectangle<int> r)
     {
@@ -1572,19 +1614,36 @@ MatrixPage::MatrixPage (OrageAudioProcessor& p) : proc (p)
     };
 
     tags = std::make_unique<RouteTags> (*this); uLfo->addAndMakeVisible (*tags);
+    bigCurve = std::make_unique<BigCurve> (*this); uLfo->addChildComponent (*bigCurve);
     lfoSync = std::make_unique<juce::ComboBox>(); lfoSync->setScrollWheelEnabled (false);
     for (int d = 0; d < 14; ++d) lfoSync->addItem (kLfoDivNames[d], d + 1);
-    uLfo->addAndMakeVisible (*lfoSync);
+    uLfo->addChildComponent (*lfoSync);
     retrig = std::make_unique<LedToggle>(); retrig->setButtonText ("RETRIG");
-    uLfo->addAndMakeVisible (*retrig);
+    uLfo->addChildComponent (*retrig);
+    link = std::make_unique<LedToggle>(); link->setButtonText ("LINK  (frees ENV 2)");
+    linkAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "s_envLink", *link);
+    uLfo->addChildComponent (*link);
     uLfo->layoutFn = [this] (juce::Rectangle<int> r)
     {
+        {   // la plaque rend tous ses enfants visibles a chaque mise en page : on remet ce qui depend de la source choisie
+            const bool lfo = selSrc >= MsLfo1 && selSrc <= MsLfo4;
+            bigCurve->setVisible (! lfo); lfoSync->setVisible (lfo); retrig->setVisible (lfo); link->setVisible (selSrc == MsAmpEnv);
+        }
         const int rx = r.getRight() - 186;
-        tags->setBounds (r.getX(), r.getY(), rx - 12 - r.getX(), 22);
-        if (lfoView != nullptr) lfoView->setBounds (r.getX(), r.getY() + 30, rx - 12 - r.getX(), r.getHeight() - 32);
+        const int lw = rx - 12 - r.getX(), comboH = edCombos.empty() ? 0 : 32;
+        tags->setBounds (r.getX(), r.getY(), lw, 22);
+        const juce::Rectangle<int> view (r.getX(), r.getY() + 30, lw, r.getHeight() - 32 - comboH);
+        if (lfoView != nullptr) lfoView->setBounds (view);
+        bigCurve->setBounds (view);
+        for (size_t k = 0; k < edCombos.size(); ++k)
+        {
+            const int cw = (lw - 8 * ((int) edCombos.size() - 1)) / (int) edCombos.size();
+            edCombos[k]->setBounds (r.getX() + (int) k * (cw + 8), r.getBottom() - 28, cw, 26);
+        }
         for (size_t k = 0; k < lfoKnobs.size(); ++k) lfoKnobs[k]->setBounds (rx + (int) (k % 2) * 93, r.getY() + (int) (k / 2) * 98, 92, 96);
         lfoSync->setBounds (rx + 4, r.getBottom() - 62, 178, 26);
         retrig->setBounds (rx + 4, r.getBottom() - 32, 178, 30);
+        link->setBounds (rx + 4, r.getBottom() - 32, 178, 30);
     };
 
     for (int m = 1; m <= kMacros; ++m)
@@ -1600,40 +1659,99 @@ MatrixPage::MatrixPage (OrageAudioProcessor& p) : proc (p)
         const int mw = r.getWidth() / 4, mh = r.getHeight() / 2;
         for (size_t k = 0; k < macroKnobs.size(); ++k) macroKnobs[k]->setBounds (r.getX() + (int) (k % 4) * mw, r.getY() + (int) (k / 4) * mh, mw, mh);
     };
-    selectLfo (0);
+    selectSource (MsLfo1);
     startTimerHz (30);
 }
 
 MatrixPage::~MatrixPage() { stopTimer(); }
 
-void MatrixPage::selectLfo (int i)
-{
-    selLfo = juce::jlimit (0, kLfos - 1, i);
-    const juce::String pre ("s_l" + juce::String (selLfo + 1));
-    if (lfoView != nullptr) uLfo->removeChildComponent (lfoView.get());
+void MatrixPage::selectSource (int src)
+{   // v30 : clic sur une tuile : on regle la source (LFO, enveloppe ENV 2, velocite, aftertouch, molette)
+    selSrc = src;
+    const bool lfo = src >= MsLfo1 && src <= MsLfo4;
+    if (lfoView != nullptr) { uLfo->removeChildComponent (lfoView.get()); lfoView.reset(); }
     for (auto& k : lfoKnobs) uLfo->removeChildComponent (k.get());
-    lfoKnobs.clear(); syncAtt.reset(); retrigAtt.reset();
-    lfoView = std::make_unique<LfoView> (proc.apvts, pre + "Wave", pre + "Slew", &proc.synth, selLfo);
-    uLfo->addAndMakeVisible (*lfoView);
-    auto mkK = [&] (const juce::String& id, const char* txt) { lfoKnobs.push_back (std::make_unique<KnobUnit> (proc.apvts, id, txt, "0", "10")); uLfo->addAndMakeVisible (*lfoKnobs.back()); return lfoKnobs.back().get(); };
-    auto* rate = mkK (pre + "Rate", "RATE");
+    for (auto& c : edCombos) uLfo->removeChildComponent (c.get());
+    edComboAtt.clear(); edCombos.clear(); lfoKnobs.clear(); syncAtt.reset(); retrigAtt.reset();
     auto& ap = proc.apvts;
-    rate->valueText = [&ap, pre] (double v)
+    auto mkK = [&] (const juce::String& id, const char* txt) { lfoKnobs.push_back (std::make_unique<KnobUnit> (ap, id, txt, "0", "10")); uLfo->addAndMakeVisible (*lfoKnobs.back()); return lfoKnobs.back().get(); };
+    auto pct = [] (double v) { return juce::String (juce::roundToInt (v * 100.0)) + " %"; };
+    auto secT = [] (double v) { const double t = 0.001 * std::pow (5000.0, v); return t < 1.0 ? juce::String (juce::roundToInt (t * 1000.0)) + " ms" : juce::String (t, 2) + " s"; };
+    auto combo = [&] (const juce::StringArray& items, int sel, std::function<void (int)> onPick)
     {
-        const int sy = juce::roundToInt (rawOf (ap, pre + "Sync"));
-        if (sy > 0) return juce::String (kLfoDivNames[juce::jlimit (0, 13, sy)]);
-        const double hz = 0.05 * std::pow (20000.0, v);
-        return juce::String (hz, hz < 10.0 ? 2 : (hz < 100.0 ? 1 : 0)) + " Hz";
+        edCombos.push_back (std::make_unique<juce::ComboBox>());
+        auto* c = edCombos.back().get();
+        c->setScrollWheelEnabled (false); c->addItemList (items, 1); c->setSelectedId (sel + 1, juce::dontSendNotification);
+        c->onChange = [c, onPick] { onPick (c->getSelectedId() - 1); };
+        uLfo->addAndMakeVisible (*c);
+        return c;
     };
-    auto* wave = mkK (pre + "Wave", "WAVE");
-    wave->setChoices ({ "SIN", "TRI", "SAW", "SQR", "S&H" });
-    mkK (pre + "Slew", "SLEW");
-    auto* fade = mkK (pre + "Fade", "FADE");
-    fade->valueText = [] (double v) { return juce::String (v * 4.0, 1) + " s"; };
-    syncAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, pre + "Sync", *lfoSync);
-    retrigAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, pre + "Trig", *retrig);
-    uLfo->title = "LFO " + juce::String (selLfo + 1);
+    juce::String title (kModSrcNames[src]);
+    if (lfo)
+    {
+        const int i = src - MsLfo1;
+        const juce::String pre ("s_l" + juce::String (i + 1));
+        lfoView = std::make_unique<LfoView> (ap, pre + "Wave", pre + "Slew", &proc.synth, i);
+        uLfo->addAndMakeVisible (*lfoView);
+        auto* rate = mkK (pre + "Rate", "RATE");
+        rate->valueText = [&ap, pre] (double v)
+        {
+            const int sy = juce::roundToInt (rawOf (ap, pre + "Sync"));
+            if (sy > 0) return juce::String (kLfoDivNames[juce::jlimit (0, 13, sy)]);
+            const double hz = 0.05 * std::pow (20000.0, v);
+            return juce::String (hz, hz < 10.0 ? 2 : (hz < 100.0 ? 1 : 0)) + " Hz";
+        };
+        mkK (pre + "Wave", "WAVE")->setChoices ({ "SIN", "TRI", "SAW", "SQR", "S&H" });
+        mkK (pre + "Slew", "SLEW");
+        mkK (pre + "Fade", "FADE")->valueText = [] (double v) { return juce::String (v * 4.0, 1) + " s"; };
+        syncAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (ap, pre + "Sync", *lfoSync);
+        retrigAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (ap, pre + "Trig", *retrig);
+    }
+    else if (src == MsVel)
+    {
+        title = "VELOCITY";
+        mkK ("s_velAmp", "TO VOLUME")->valueText = pct;
+        mkK ("s_fmVel", "TO FM")->valueText = pct;
+        auto* c = combo ({ "Curve : soft", "Curve : linear  (default)", "Curve : hard" }, juce::roundToInt (rawOf (ap, "s_velCurve")),
+                         [&ap] (int k) { setReal (ap, "s_velCurve", (float) k); });
+        juce::ignoreUnused (c);
+    }
+    else if (src == MsChanAT)
+    {
+        title = "AFTERTOUCH";
+        mkK ("s_vibAT", "TO VIBRATO")->valueText = pct;
+        mkK ("s_fmAT", "TO FM")->valueText = pct;
+        auto& pr = proc;
+        combo ({ "Curve : linear", "Curve : exponential", "Curve : logarithmic", "Curve : S" }, pr.atCurve.load(), [&pr] (int k) { pr.atCurve.store (k); pr.settingChanged(); });
+        combo ({ "Response : instant", "Response : fast", "Response : medium", "Response : slow", "Response : slower", "Response : very slow" }, pr.atSpeed.load(), [&pr] (int k) { pr.atSpeed.store (k); pr.settingChanged(); });
+    }
+    else if (src == MsWheel)
+    {
+        title = "MOD WHEEL";
+        mkK ("s_vibWheel", "TO VIBRATO")->valueText = pct;
+        edCombos.push_back (std::make_unique<juce::ComboBox>());
+        auto* c = edCombos.back().get();
+        c->setScrollWheelEnabled (false);
+        for (int k = 1; k <= 24; ++k) c->addItem ("Pitch bend : +/-" + juce::String (k) + " st", k);
+        edComboAtt.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (ap, "s_bendRange", *c));
+        uLfo->addAndMakeVisible (*c);
+    }
+    else if (src == MsAmpEnv)
+    {
+        title = "ENV AMP  (ENV 2)";
+        if (rawOf (ap, "s_envLink") > 0.5f)
+        {
+            mkK ("s_aA", "ATTACK")->valueText = secT; mkK ("s_aD", "DECAY")->valueText = secT;
+            mkK ("s_aS", "SUSTAIN")->valueText = pct; mkK ("s_aR", "RELEASE")->valueText = secT;
+        }
+    }
+    shownLink = rawOf (ap, "s_envLink") > 0.5f;
+    bigCurve->setVisible (! lfo);
+    lfoSync->setVisible (lfo); retrig->setVisible (lfo);
+    link->setVisible (src == MsAmpEnv);
+    uLfo->title = title;
     uLfo->resized(); uLfo->repaint();
+    bigCurve->repaint();
     for (auto& t : tiles) t->repaint();
 }
 
@@ -1679,6 +1797,13 @@ void MatrixPage::timerCallback()
         if (rowSignature() != sig) layoutRows();
         for (auto& r : rows) if (r->isVisible()) { r->refresh(); r->repaint(); }
         tags->repaint();
+        if (bigCurve->isVisible()) bigCurve->repaint();
+        if (selSrc == MsAmpEnv && (rawOf (proc.apvts, "s_envLink") > 0.5f) != shownLink) selectSource (MsAmpEnv);
+        for (int m = 0; m < kMacros; ++m)                                                // noms des macros (clic droit > Renommer)
+        {
+            const juce::String nm = proc.macroNames[m].isNotEmpty() ? proc.macroNames[m] : "MACRO " + juce::String (m + 1);
+            if (macroKnobs[(size_t) m]->text != nm) { macroKnobs[(size_t) m]->text = nm; macroKnobs[(size_t) m]->repaint(); }
+        }
         if (tick % 15 == 0) for (auto& t : tiles) if (! t->isLfo()) t->repaint();
     }
 }

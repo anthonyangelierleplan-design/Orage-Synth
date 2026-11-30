@@ -124,6 +124,7 @@ public:
     orage::Arp arp;                         // arpegiateur (version instrument)
     orage::Engine engine;                   // rack + patchbay vivent ici ; l'editeur les lit et les modifie
     juce::String presetName { "Init" }, presetCategory;
+    juce::String macroNames[8];                 // v30 : noms des macros donnes par l'utilisateur (vide = nom automatique)
 
     // oscilloscope de l'en-tete : tampon circulaire alimente par la sortie finale (lecture sans verrou par l'interface)
     static constexpr int kScope = 8192;

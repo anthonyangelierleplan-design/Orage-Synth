@@ -228,7 +228,7 @@ juce::File scopeFile() { return juce::File::getSpecialLocation (juce::File::user
 void saveThemePref (int i) { const auto f = themeFile(); f.getParentDirectory().createDirectory(); f.replaceWithText (juce::String (i)); }
 
 const int kTileNodes[] = { orage::NOct, orage::NDist, orage::NColor, orage::NFilter, orage::NDestroy, orage::NComp, orage::NSpring, orage::NStut, orage::NBbd, orage::NVerb, orage::NGate, orage::NTape };
-constexpr int kTileShift = 23;                       // 12e tuile (CASSETTE, v23) : la section MASTER descend d'une rangee
+constexpr int kTileShift = ORAGE_SYNTH ? 46 : 23;    // 12e tuile (CASSETTE, v23), 13e (WAVEFOLDER, v30, synthe) : la section MASTER descend d'une rangee chaque fois
 const char* nodeName (int n)
 {
     static const char* names[kNumNodes] { "INPUT", "OCTAVER", "DISTORSION", "COLOR", "FILTER", "DESTROY", "COMP", "SPRING", "GATE", "BBD DELAY", "REVERB", "STUTTER", "TAPE", "OUTPUT" };
@@ -538,6 +538,7 @@ void KnobUnit::mouseDown (const juce::MouseEvent& e)
 {
 #if ORAGE_SYNTH
     if (! e.mods.isPopupMenu() || proc == nullptr || (mapIdx < 0 && modDst <= 0)) return;
+    const int macroK = (paramId.length() == 4 && paramId.startsWith ("s_m")) ? paramId.getLastCharacters (1).getIntValue() - 1 : -1;
     const int cc = mapIdx >= 0 ? proc->ccAt (mapIdx) : -1, dflt = mapIdx >= 0 ? proc->defaultCcOf (paramId) : -1, mode = proc->takeoverMode.load();
     const bool learning = mapIdx >= 0 && proc->learningAt (mapIdx);
     juce::PopupMenu m;
@@ -580,9 +581,19 @@ void KnobUnit::mouseDown (const juce::MouseEvent& e)
     m.addItem (12, juce::String::fromUTF8 ("PICKUP : attend que le potard croise la valeur"), true, mode == 1);
     m.addItem (13, juce::String::fromUTF8 ("DIRECT : saute \xc3\xa0 la position du potard"), true, mode == 2);
     }
+    if (macroK >= 0 && macroK < 8) { m.addSeparator(); m.addItem (50, juce::String::fromUTF8 ("Renommer la macro...")); }
     auto* pr = proc; const auto id = paramId; const int dst = modDst;
-    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [pr, id, learning, dst] (int r)
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [pr, id, learning, dst, macroK] (int r)
     {
+        if (r == 50 && macroK >= 0)
+        {
+            auto* w = new juce::AlertWindow ("MACRO " + juce::String (macroK + 1), juce::String::fromUTF8 ("Nom de la macro (vide = nom automatique) :"), juce::MessageBoxIconType::NoIcon);
+            w->addTextEditor ("n", pr->macroNames[macroK]);
+            w->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
+            w->addButton ("ANNULER", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+            w->enterModalState (true, juce::ModalCallbackFunction::create ([w, pr, macroK] (int ok) { if (ok == 1) pr->macroNames[macroK] = w->getTextEditorContents ("n").trim().toUpperCase().substring (0, 14); }), true);
+            return;
+        }
         if (r >= 100 && r < 200) pr->assignKnobMod (dst, r - 100);
         else if (r >= 200 && r < 300) pr->clearKnobMod (r - 200);
         else if (r >= 300 && r < 400) pr->setKnobModDir ((r - 300) / 3, (r - 300) % 3);
@@ -1507,9 +1518,9 @@ void ModuleUnit::mouseUp (const juce::MouseEvent& e)
 void RackView::moveBy (ModuleUnit* u, int dir)
 {
     auto it = std::find (order.begin(), order.end(), u);
-    if (it == order.end()) return;
+    if (it == order.end() || u->node == kFoldNode) return;
     const int i = (int) (it - order.begin()), j = i + dir;
-    if (j < 0 || j >= (int) order.size()) return;
+    if (j < 0 || j >= (int) order.size() || order[(size_t) j]->node == kFoldNode) return;
     std::swap (order[(size_t) i], order[(size_t) j]);
     layoutUnits (order);
     std::vector<int> nodes;
@@ -1563,6 +1574,38 @@ void OrageAudioProcessorEditor::layoutTiles()
         for (size_t i = 0; i < tiles.size(); ++i) if (kTileNodes[i] == n) tilePos[i] = pos++;
     for (size_t i = 0; i < tiles.size(); ++i) if (! proc.engine.inRack (kTileNodes[i])) tilePos[i] = pos++;   // puis les autres, dans l'ordre d'origine
     for (size_t i = 0; i < tiles.size(); ++i) tiles[i]->setBounds (8, 32 + tilePos[i] * 23, 124, 21);
+#if ORAGE_SYNTH
+    foldTile.setBounds (8, 32 + (int) tiles.size() * 23, 124, 21);
+    foldTile.setToggleState (foldVisible(), juce::dontSendNotification);
+#endif
+}
+
+bool OrageAudioProcessorEditor::foldVisible() const
+{   // v30 : le module WAVEFOLDER s'affiche s'il a ete ajoute, s'il plie deja, ou si une modulation le pilote
+#if ORAGE_SYNTH
+    auto raw = [this] (const juce::String& id) { auto* p = proc.apvts.getRawParameterValue (id); return p != nullptr ? p->load() : 0.f; };
+    if (raw ("s_foldShow") > 0.5f || raw ("s_fold") > 0.0005f) return true;
+    for (int s = 1; s <= orage::kSlots; ++s)
+    {
+        const int d = juce::roundToInt (raw ("s_slot" + juce::String (s) + "Dst"));
+        if ((d == orage::MdFold || d == orage::MdFoldSym) && juce::roundToInt (raw ("s_slot" + juce::String (s) + "Src")) > 0) return true;
+    }
+#endif
+    return false;
+}
+
+void OrageAudioProcessorEditor::removeFold()
+{
+    for (auto* id : { "s_fold", "s_foldSym", "s_foldShow", "s_foldByp" })
+        if (auto* q = proc.apvts.getParameter (id)) q->setValueNotifyingHost (q->getDefaultValue());
+    refreshRack();
+}
+
+uint32_t OrageAudioProcessorEditor::rackHash() const
+{
+    uint32_t h = 0;
+    for (auto& s : proc.engine.rackSlot) h = h * 31u + (uint32_t) (s.load() + 2);
+    return h * 31u + (foldVisible() ? 7u : 3u);
 }
 
 void RackView::dragStart (ModuleUnit* u, int grab) { temp = order; dragU = u; dragGrab = grab; startTimerHz (60); }
@@ -2088,6 +2131,17 @@ void OrageAudioProcessorEditor::buildUnits()
         };
     }
 
+#if ORAGE_SYNTH
+    {   // v30 : WAVEFOLDER (sorti de la page SYNTH) : il plie toujours chaque note avant le filtre ; il s'affiche en tete du rack quand il sert
+        auto* u = newUnit (kFoldNode, "WAVEFOLDER  -  PER VOICE, BEFORE FILTER", kModH, false);
+        auto* a = mk (*u, "s_fold", "FOLD"); auto* b = mk (*u, "s_foldSym", "SYMMETRY", "-", "+");
+        u->layoutFn = [=] (juce::Rectangle<int> r) { place (r, { a, b }, 0, kCell); };
+        u->level = {};
+        u->isActive = [this] { return proc.apvts.getRawParameterValue ("s_foldByp")->load() < 0.5f; };
+        u->onToggleActive = [this] { if (auto* q = proc.apvts.getParameter ("s_foldByp")) q->setValueNotifyingHost (q->getValue() > 0.5f ? 0.f : 1.f); };
+        u->onRemove = [this] { removeFold(); };
+    }
+#endif
     {   // TAPE (v25) : magnetophone cale sur un Philips D6410 (Foudre-Core). Les projets d'avant gardent l'ancien CASSETTE dans le meme emplacement.
         auto* u = newUnit (NTape, "TAPE", kModH, false);
         auto* a = mk (*u, "tapeWow", "WOW"); auto* b = mk (*u, "tapeFlutter", "FLUTTER"); auto* c = mk (*u, "tapeSat", "SATURATE");
@@ -2171,6 +2225,11 @@ void OrageAudioProcessorEditor::buildUnits()
         side.addAndMakeVisible (*b);
         tiles.push_back (std::move (b));
     }
+#if ORAGE_SYNTH
+    foldTile.setButtonText ("WAVEFOLDER");
+    foldTile.onClick = [this] { if (foldVisible()) removeFold(); else if (auto* q = proc.apvts.getParameter ("s_foldShow")) { q->setValueNotifyingHost (1.f); refreshRack(); } };
+    side.addAndMakeVisible (foldTile);
+#endif
     side.subtitles.push_back ({ "MASTER", 286 + kTileShift });
     side.subtitles.push_back ({ "RESET", 516 + kTileShift });
     for (int n = 0; n < kNumNodes; ++n)                                                   // toutes les prises vivent dans le panneau patchbay
@@ -2195,8 +2254,10 @@ void OrageAudioProcessorEditor::buildUnits()
 }
 
 // ---------------------------------------------------------------- rack <-> moteur
-void OrageAudioProcessorEditor::rackChangedByUser (const std::vector<int>& newOrder)
+void OrageAudioProcessorEditor::rackChangedByUser (const std::vector<int>& order)
 {
+    std::vector<int> newOrder;                                                   // le WAVEFOLDER n'est pas un module audio du rack (il agit dans chaque voix)
+    for (int n : order) if (n != kFoldNode) newOrder.push_back (n);
     proc.engine.setRack (newOrder);
     layoutTiles();
     patchBay.repaint();
@@ -2205,6 +2266,7 @@ void OrageAudioProcessorEditor::rackChangedByUser (const std::vector<int>& newOr
 void OrageAudioProcessorEditor::refreshRack()
 {
     std::vector<ModuleUnit*> list;
+    if (foldVisible()) if (auto it = rackUnits.find (kFoldNode); it != rackUnits.end()) list.push_back (it->second.get());
     for (int n : proc.engine.getRack())
     {
         auto it = rackUnits.find (n);
@@ -2215,8 +2277,7 @@ void OrageAudioProcessorEditor::refreshRack()
     for (size_t i = 0; i < tiles.size(); ++i) tiles[i]->setToggleState (proc.engine.inRack (kTileNodes[i]), juce::dontSendNotification);
     layoutTiles();
     patchBay.repaint();
-    lastRackHash = 0;
-    for (auto& s : proc.engine.rackSlot) lastRackHash = lastRackHash * 31u + (uint32_t) (s.load() + 2);
+    lastRackHash = rackHash();
 }
 
 void OrageAudioProcessorEditor::afterPreset()
@@ -2401,9 +2462,7 @@ void OrageAudioProcessorEditor::timerCallback()
         if (k->cvIndex >= 0) k->setCvActive (proc.engine.cvIn[k->cvIndex].load() != 0);
 
     if (const uint32_t bm = proc.engine.bypassMask.load(); bm != lastBypass) { lastBypass = bm; for (auto& kv : rackUnits) kv.second->repaint(); }
-    uint32_t rh = 0;
-    for (auto& s : proc.engine.rackSlot) rh = rh * 31u + (uint32_t) (s.load() + 2);
-    if (rh != lastRackHash) refreshRack();
+    if (rackHash() != lastRackHash) refreshRack();
 
     for (auto& l : syncLinks)                                                     // le potard RATE est inutile quand la synchro est active
     {

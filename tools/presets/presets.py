@@ -15,16 +15,16 @@ preset("Glass Cathedral", "Pad", dict(s_wave1=0, s_wave2=1, s_oct2=3, s_lvl1=0.6
 preset("Ocean Floor", "Pad", dict(s_wave1=0, s_oct1=1, s_wave2=1, s_lvl2=0.45, s_tune2=0.1, s_ftype=4, s_lpf=0.3, s_lpfRes=0.4, s_fltEnv=0.4, s_fA=0.8, s_fD=0.8, s_fS=0.5,
       s_aA=0.75, s_aS=0.9, s_aR=0.88, s_l2Rate=0.1, power=0.2, revMix=0.45, revDecay=0.88, revDamp=0.7, revSize=0.85),
        [("MsLfo2", "MdPw2", 0.35), ("MsPolyAT", "MdLpf", 0.3)])
-preset("Tidal Choir", "Pad", dict(s_wave1=0, s_wave2=0, s_tune2=0.08, s_lvl1=0.55, s_lvl2=0.5, s_noise=0.06, s_ftype=5, s_semMorph=0.3, s_lpf=0.5, s_lpfRes=0.55,
+preset("Tidal Choir", "Pad", dict(s_wave1=0, s_wave2=0, s_tune2=0.08, s_lvl1=0.55, s_lvl2=0.5, s_noise=0.245, s_ftype=5, s_semMorph=0.3, s_lpf=0.5, s_lpfRes=0.55,
       s_aA=0.7, s_aS=0.9, s_aR=0.85, s_l1Rate=0.14, s_l2Rate=0.09, revMix=0.5, revDecay=0.85, revSize=0.85, revShimmer=0.2),
        [("MsLfo1", "MdMorph", 0.25), ("MsLfo2", "MdLpf", 0.1)])
-preset("Amber Strings", "Pad", dict(s_wave1=0, s_wave2=0, s_tune2=0.2, s_lvl1=0.6, s_lvl2=0.6, s_noise=0.02, s_ftype=5, s_lpf=0.62, s_lpfRes=0.18,
+preset("Amber Strings", "Pad", dict(s_wave1=0, s_wave2=0, s_tune2=0.2, s_lvl1=0.6, s_lvl2=0.6, s_noise=0.141, s_ftype=5, s_lpf=0.62, s_lpfRes=0.18,
       s_aA=0.6, s_aS=0.9, s_aR=0.75, bbdTime=0.12, bbdFb=0.1, bbdMod=1, bbdMix=0.35, bbdPing=0, revMix=0.3, revDecay=0.65, compType=1, compAmt=0.25, power=0.15, s_l2Rate=0.3),
        [("MsVel", "MdLpf", 0.1), ("MsLfo2", "MdPitch", 0.008)])
 preset("Cold Aurora", "Pad", dict(s_wave1=2, s_wave2=1, s_oct2=3, s_lvl1=0.7, s_lvl2=0.3, s_tune2=0.07, s_ftype=3, s_lpf=0.6, s_lpfRes=0.3, s_fltEnv=0.08,
       s_aA=0.8, s_aS=1.0, s_aR=0.9, s_l3Rate=0.1, revMix=0.55, revDecay=0.95, revSize=1.0, revShimmer=0.55, revDamp=0.35, revPre=0.15),
        [("MsLfo3", "MdPan", 0.4), ("MsPolyAT", "MdRevMix", 0.25)])
-preset("Dust Bowl", "Pad", dict(s_wave1=0, s_wave2=0, s_oct2=1, s_tune2=0.15, s_lvl2=0.6, s_noise=0.12, s_ftype=4, s_lpf=0.4, s_lpfRes=0.3, s_drive=0.35,
+preset("Dust Bowl", "Pad", dict(s_wave1=0, s_wave2=0, s_oct2=1, s_tune2=0.15, s_lvl2=0.6, s_noise=0.346, s_ftype=4, s_lpf=0.4, s_lpfRes=0.3, s_drive=0.35,
       s_aA=0.55, s_aS=0.9, s_aR=0.7, power=0.3, bbdTime=0.4, bbdFb=0.3, bbdMix=0.25, bbdTone=0.4, bbdMod=0.5, revMix=0.35, revDecay=0.7, compType=1, compAmt=0.3),
        [("MsLfo1", "MdLpf", 0.06)])
 preset("Moon Sync", "Pad", dict(s_wave1=0, s_wave2=0, s_sync=1, s_tune2=5, s_lvl1=0.5, s_lvl2=0.5, s_ftype=5, s_lpf=0.6, s_lpfRes=0.3,
@@ -33,7 +33,7 @@ preset("Moon Sync", "Pad", dict(s_wave1=0, s_wave2=0, s_sync=1, s_tune2=5, s_lvl
 preset("Warm Brass Pad", "Pad", dict(s_wave1=0, s_wave2=0, s_tune2=0.1, s_lvl1=0.65, s_lvl2=0.55, s_ftype=4, s_lpf=0.38, s_lpfRes=0.25, s_fltEnv=0.45, s_fA=0.35, s_fD=0.5, s_fS=0.6,
       s_aA=0.4, s_aS=0.9, s_aR=0.55, power=0.2, compType=1, compAmt=0.3, revMix=0.25, revDecay=0.6),
        [("MsVel", "MdFltEnv", 0.2)])
-preset("Hollow Wind", "Pad", dict(s_wave1=2, s_lvl1=0.4, s_noise=0.3, s_ftype=5, s_semMorph=0.45, s_lpf=0.55, s_lpfRes=0.6,
+preset("Hollow Wind", "Pad", dict(s_wave1=2, s_lvl1=0.4, s_noise=0.548, s_ftype=5, s_semMorph=0.45, s_lpf=0.55, s_lpfRes=0.6,
       s_aA=0.8, s_aS=0.95, s_aR=0.9, s_l1Rate=0.15, s_l2Rate=0.07, revMix=0.5, revDecay=0.88, revSize=0.9),
        [("MsLfo1", "MdMorph", 0.2), ("MsLfo2", "MdLpf", 0.15), ("MsPolyAT", "MdNoise", 0.3)])
 preset("Slow Motion Chord", "Pad", dict(s_wave1=2, s_wave2=0, s_tune2=0.12, s_lvl2=0.5, s_ftype=5, s_lpf=0.5, s_lpfRes=0.2, s_assign=4, s_uniDetune=0.5,
@@ -71,7 +71,7 @@ preset("Sub Drop", "Bass", dict(s_wave1=2, s_oct1=0, s_wave2=1, s_oct2=1, s_lvl2
       s_aD=0.7, s_aS=0.6, s_aR=0.2, s_fD=0.3, s_fS=0.2, power=0.2, compType=1, compAmt=0.3), [("MsAmpEnv", "MdPitch", 0.09)])
 preset("Hoover Low", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=0, s_oct2=1, s_tune2=0.3, s_lvl2=0.8, s_ftype=5, s_semMorph=0.05, s_lpf=0.52, s_lpfRes=0.35,
       s_assign=2, s_uniDetune=0.6, s_glide=0.08, s_aS=0.9, s_aR=0.2, power=0.45, compType=1, compAmt=0.35), [("MsEnv", "MdPitch", 0.06)])
-preset("Fold Bass", "Bass", dict(s_wave1=2, s_oct1=1, s_wave2=2, s_oct2=1, s_lvl2=0.5, s_fold=0.45, s_foldSym=0.2, s_ftype=4, s_lpf=0.5, s_lpfRes=0.3, s_fltEnv=0.3, s_fD=0.3, s_fS=0.2,
+preset("Fold Bass", "Bass", dict(s_wave1=2, s_oct1=1, s_wave2=2, s_oct2=1, s_lvl2=0.5, s_fold=0.45, s_foldSym=0.068, s_ftype=4, s_lpf=0.5, s_lpfRes=0.3, s_fltEnv=0.3, s_fD=0.3, s_fS=0.2,
       s_aS=0.9, s_aR=0.15, power=0.3, compType=1, compAmt=0.35), [("MsEnv", "MdFold", 0.4)])
 preset("Square Bass 78", "Bass", dict(s_wave1=1, s_oct1=1, s_pw1=0.5, s_lvl1=0.8, s_ftype=3, s_lpf=0.38, s_lpfRes=0.35, s_fltEnv=0.5, s_fD=0.22, s_fS=0.1,
       s_aD=0.35, s_aS=0.6, s_aR=0.1, power=0.25, compType=1, compAmt=0.4), [])
@@ -98,7 +98,7 @@ preset("Soft Sine Lead", "Lead", dict(s_wave1=2, s_lvl1=0.85, s_ftype=5, s_lpf=0
 preset("Pulse Width Lead", "Lead", dict(s_wave1=1, s_wave2=1, s_tune2=0.15, s_lvl2=0.5, s_ftype=5, s_lpf=0.62, s_lpfRes=0.4, s_l2Rate=0.25, s_l2Wave=1,
       s_aS=0.9, s_aR=0.3, power=0.3, bbdMix=0.3, bbdSync=6, bbdFb=0.4),
        [("MsLfo2", "MdPw1", 0.5), ("MsLfo2", "MdPw2", -0.5)])
-preset("Wavefold Lead", "Lead", dict(s_wave1=2, s_wave2=0, s_lvl2=0.35, s_tune2=0.1, s_fold=0.5, s_foldSym=0.2, s_ftype=3, s_lpf=0.75, s_lpfRes=0.4, s_aS=0.9, s_aR=0.3,
+preset("Wavefold Lead", "Lead", dict(s_wave1=2, s_wave2=0, s_lvl2=0.35, s_tune2=0.1, s_fold=0.5, s_foldSym=0.075, s_ftype=3, s_lpf=0.75, s_lpfRes=0.4, s_aS=0.9, s_aR=0.3,
       s_l1Rate=0.3, bbdMix=0.3, bbdTime=0.55, bbdFb=0.45, revMix=0.15),
        [("MsEnv", "MdFold", 0.5), ("MsLfo1", "MdFold", 0.25)])
 preset("Unison Monster", "Lead", dict(s_wave1=0, s_wave2=0, s_tune2=0.1, s_lvl2=0.7, s_ftype=4, s_lpf=0.55, s_lpfRes=0.3, s_fltEnv=0.3, s_fD=0.3, s_fS=0.4,
@@ -179,19 +179,19 @@ preset("Stutter Sequencer", "Arp / Seq", dict(s_wave1=0, s_wave2=1, s_tune2=0.1,
               (2, "MdStutMode", 1.0, 0.0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.33, 0.67, 0, 0])])
 
 # ----------------------------------------------------------------------- FX / TEXTURE
-preset("Wind Machine", "FX / Texture", dict(s_lvl1=0.0, s_noise=1.0, s_ftype=4, s_lpf=0.55, s_lpfRes=0.5, s_l4Rate=0.3, s_l4Wave=4, s_l4Slew=0.5, s_aA=0.6, s_aS=1.0, s_aR=0.8,
+preset("Wind Machine", "FX / Texture", dict(s_lvl1=0.0, s_noise=1, s_ftype=4, s_lpf=0.55, s_lpfRes=0.5, s_l4Rate=0.3, s_l4Wave=4, s_l4Slew=0.5, s_aA=0.6, s_aS=1.0, s_aR=0.8,
       revMix=0.5, revDecay=0.8), [("MsLfo4", "MdLpf", 0.12), ("MsPolyAT", "MdLpf", 0.15)])
 preset("Metal Rain", "FX / Texture", dict(s_wave1=0, s_wave2=1, s_tune2=5.5, s_ring=0.9, s_fm=0.4, s_lvl1=0.3, s_ftype=3, s_lpf=0.75, s_lpfRes=0.4, s_l3Rate=0.5,
       s_aD=0.3, s_aS=0.2, s_aR=0.5, revMix=0.4, revDecay=0.7, revShimmer=0.5), [("MsLfo3", "MdPitch2", 0.4)])
 preset("Alien Choir", "FX / Texture", dict(s_wave1=2, s_wave2=2, s_fm=0.4, s_tune2=7, s_lvl2=0.5, s_ftype=5, s_semMorph=0.4, s_lpf=0.6, s_lpfRes=0.6, s_aA=0.6, s_aS=0.9, s_aR=0.8,
       revMix=0.5, revDecay=0.85, revSize=0.9, revShimmer=0.35), [("MsLfo1", "MdMorph", 0.25), ("MsLfo1", "MdFm", 0.15)])
-preset("Thunder Drone", "FX / Texture", dict(s_wave1=0, s_oct1=0, s_wave2=1, s_oct2=0, s_lvl2=0.5, s_noise=0.3, s_ftype=4, s_lpf=0.25, s_lpfRes=0.4, s_aA=0.5, s_aS=1.0, s_aR=0.8,
+preset("Thunder Drone", "FX / Texture", dict(s_wave1=0, s_oct1=0, s_wave2=1, s_oct2=0, s_lvl2=0.5, s_noise=0.548, s_ftype=4, s_lpf=0.25, s_lpfRes=0.4, s_aA=0.5, s_aS=1.0, s_aR=0.8,
       power=0.6, material=2, lightning=0.2, revMix=0.5, revDecay=0.9, revDamp=0.6), [("MsMac1", "MdDrive", 0.3)])
 preset("Ring Wobble", "FX / Texture", dict(s_wave1=0, s_wave2=1, s_ring=0.8, s_tune2=5.5, s_lvl1=0.3, s_ftype=3, s_lpf=0.7, s_lpfRes=0.3, s_l2Rate=0.3, s_l2Wave=1,
       destroy=0.3, dSync=7, revMix=0.25), [("MsLfo2", "MdPw2", 0.6)])
 preset("Sample And Hold Cloud", "FX / Texture", dict(s_wave1=2, s_wave2=0, s_lvl2=0.3, s_tune2=7, s_ftype=5, s_lpf=0.5, s_lpfRes=0.55, s_l1Wave=4, s_l1Rate=0.45, s_aA=0.4, s_aS=0.9, s_aR=0.7,
       revMix=0.45, revDecay=0.8, bbdMix=0.35, bbdSync=6, bbdFb=0.5, bbdPing=1), [("MsLfo1", "MdLpf", 0.2), ("MsLfo1", "MdPitch", 0.04)])
-preset("Noise Riser", "FX / Texture", dict(s_lvl1=0.1, s_noise=0.7, s_ftype=4, s_lpf=0.2, s_lpfRes=0.7, s_fltEnv=0.9, s_fA=0.95, s_fD=0.9, s_fS=1.0, s_aA=0.5, s_aS=1.0, s_aR=0.5,
+preset("Noise Riser", "FX / Texture", dict(s_lvl1=0.1, s_noise=0.837, s_ftype=4, s_lpf=0.2, s_lpfRes=0.7, s_fltEnv=0.9, s_fA=0.95, s_fD=0.9, s_fS=1.0, s_aA=0.5, s_aS=1.0, s_aR=0.5,
       revMix=0.4, revDecay=0.7), [("MsEnv", "MdReso", 0.05)])
 preset("Dark Drone", "FX / Texture", dict(s_wave1=0, s_oct1=1, s_wave2=0, s_oct2=0, s_tune2=0.07, s_lvl2=0.7, s_ftype=4, s_lpf=0.28, s_lpfRes=0.5, s_fltEnv=0.1, s_aA=0.8, s_aS=1.0, s_aR=0.9,
       s_l1Rate=0.06, power=0.3, revMix=0.55, revDecay=0.95, revDamp=0.7, revSize=1.0), [("MsLfo1", "MdLpf", 0.1), ("MsLfo1", "MdPan", 0.3)])
