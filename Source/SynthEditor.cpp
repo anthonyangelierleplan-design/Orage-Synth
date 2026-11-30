@@ -843,8 +843,29 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             auto relayout = [u] { u->resized(); u->repaint(); };
             p1->onClick = [page, relayout] { *page = 0; relayout(); };
             p2->onClick = [page, relayout] { *page = 1; relayout(); };
-            u->layoutFn = [lanes, page, p1, p2] (juce::Rectangle<int> r)
+            u->layoutFn = [lanes, page, p1, p2, u] (juce::Rectangle<int> r)
             {
+                p1->setVisible (! modern::on); p2->setVisible (! modern::on);
+                u->title = modern::on ? juce::String ("MODULATION LANES  (8 lanes, each drives any destination, with its own length)") : u->title;
+                if (modern::on)                                                   // v30 : les 8 pistes a la fois, compactes : pas presque carres
+                {
+                    const int rh = r.getHeight() / kLanes;
+                    for (int i = 0; i < kLanes; ++i)
+                    {
+                        auto& l = (*lanes)[(size_t) i];
+                        for (juce::Component* c : { (juce::Component*) l.dst, (juce::Component*) l.len, (juce::Component*) l.amt, (juce::Component*) l.glide, (juce::Component*) l.ed, (juce::Component*) l.rnd, (juce::Component*) l.clr, (juce::Component*) l.tg })
+                            c->setVisible (true);
+                        const int y = r.getY() + i * rh, x = r.getX();
+                        l.tg->setBounds (x, y + 1, 60, 12);
+                        l.dst->setBounds (x, y + 14, 150, 20);
+                        l.len->setBounds (x, y + 37, 88, 20); l.rnd->setBounds (x + 92, y + 37, 28, 20); l.clr->setBounds (x + 122, y + 37, 28, 20);
+                        l.amt->setBounds (x + 160, y, 80, rh - 2); l.glide->setBounds (x + 240, y, 80, rh - 2);
+                        const int ew = r.getWidth() - 330;
+                        const int eh = juce::jmin (rh - 6, (int) (((float) ew - 3.f * 7.f) / 16.f * 1.1f));
+                        l.ed->setBounds (x + 330, y + (rh - eh) / 2, ew, eh);
+                    }
+                    return;
+                }
                 const int rh = r.getHeight() / 4;
                 p1->setBounds (r.getRight() - 170, r.getY() - 25, 80, 18); p2->setBounds (r.getRight() - 86, r.getY() - 25, 80, 18);
                 for (int i = 0; i < kLanes; ++i)
