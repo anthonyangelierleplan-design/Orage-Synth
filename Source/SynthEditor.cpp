@@ -2,6 +2,7 @@
 #include "FoudreAccords.h"
 #include <cstdlib>
 #include <complex>
+#include <array>
 
 using namespace orage;
 
@@ -843,19 +844,49 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
             auto relayout = [u] { u->resized(); u->repaint(); };
             p1->onClick = [page, relayout] { *page = 0; relayout(); };
             p2->onClick = [page, relayout] { *page = 1; relayout(); };
-            u->layoutFn = [lanes, page, p1, p2, u] (juce::Rectangle<int> r)
+            // v30 (nouvelle interface) : seules les pistes utilisees (destination choisie) s'affichent ; + ADD LANE en ajoute une, la croix la retire
+            auto added = std::make_shared<std::array<bool, kLanes>>(); added->fill (false);
+            if (const char* fl = std::getenv ("FOUDRE_LANES")) for (int i = 0; i < juce::jlimit (0, kLanes, std::atoi (fl)); ++i) (*added)[(size_t) i] = true;   // banc d'essai (capture) ; jamais defini dans un DAW
+            auto laneUsed = [this, added] (int i) { return (*added)[(size_t) i] || paramInt (proc.apvts, "s_lane" + juce::String (i + 1) + "Dst") > 0; };
+            auto* addB = button (*u, "+  ADD LANE", nullptr);
+            addB->onClick = [added, laneUsed, relayout] { for (int i = 0; i < kLanes; ++i) if (! laneUsed (i)) { (*added)[(size_t) i] = true; break; } relayout(); };
+            auto xs = std::make_shared<std::vector<juce::TextButton*>>();
+            for (int i = 0; i < kLanes; ++i)
+                xs->push_back (button (*u, "X", [this, i, added, relayout]
+                {
+                    (*added)[(size_t) i] = false;
+                    if (auto* q = proc.apvts.getParameter ("s_lane" + juce::String (i + 1) + "Dst")) q->setValueNotifyingHost (0.f);
+                    relayout();
+                }));
+            {   // la liste suit les destinations choisies (menu, preset, projet)
+                auto shownMask = std::make_shared<int> (-1);
+                refreshers.push_back ([laneUsed, shownMask, u]
+                {
+                    if (! modern::on) return;
+                    int m = 0; for (int i = 0; i < kLanes; ++i) if (laneUsed (i)) m |= 1 << i;
+                    if (m != *shownMask) { *shownMask = m; u->resized(); u->repaint(); }
+                });
+            }
+            u->layoutFn = [lanes, page, p1, p2, u, laneUsed, addB, xs] (juce::Rectangle<int> r)
             {
                 p1->setVisible (! modern::on); p2->setVisible (! modern::on);
-                u->title = modern::on ? juce::String ("MODULATION LANES  (8 lanes, each drives any destination, with its own length)") : u->title;
-                if (modern::on)                                                   // v30 : les 8 pistes a la fois, compactes : pas presque carres
+                addB->setVisible (modern::on);
+                for (auto* xb : *xs) xb->setVisible (false);
+                u->title = modern::on ? juce::String ("MODULATION LANES  (each drives any destination, with its own length)") : u->title;
+                if (modern::on)                                                   // v30 : pistes utilisees seulement, compactes : pas presque carres
                 {
                     const int rh = r.getHeight() / kLanes;
+                    int row = 0;
                     for (int i = 0; i < kLanes; ++i)
                     {
                         auto& l = (*lanes)[(size_t) i];
+                        const bool shown = laneUsed (i);
                         for (juce::Component* c : { (juce::Component*) l.dst, (juce::Component*) l.len, (juce::Component*) l.amt, (juce::Component*) l.glide, (juce::Component*) l.ed, (juce::Component*) l.rnd, (juce::Component*) l.clr, (juce::Component*) l.tg })
-                            c->setVisible (true);
-                        const int y = r.getY() + i * rh, x = r.getX();
+                            c->setVisible (shown);
+                        if (! shown) continue;
+                        (*xs)[(size_t) i]->setVisible (true);
+                        const int y = r.getY() + (row++) * rh, x = r.getX();
+                        (*xs)[(size_t) i]->setBounds (x + 124, y + 1, 26, 12);
                         l.tg->setBounds (x, y + 1, 60, 12);
                         l.dst->setBounds (x, y + 14, 150, 20);
                         l.len->setBounds (x, y + 37, 88, 20); l.rnd->setBounds (x + 92, y + 37, 28, 20); l.clr->setBounds (x + 122, y + 37, 28, 20);
@@ -864,6 +895,8 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                         const int eh = juce::jmin (rh - 6, (int) (((float) ew - 3.f * 7.f) / 16.f * 1.1f));
                         l.ed->setBounds (x + 330, y + (rh - eh) / 2, ew, eh);
                     }
+                    addB->setEnabled (row < kLanes);
+                    addB->setBounds (r.getX(), r.getY() + row * rh + 8, 150, 26);
                     return;
                 }
                 const int rh = r.getHeight() / 4;
