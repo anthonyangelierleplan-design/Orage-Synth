@@ -468,7 +468,7 @@ public:
     void applyStyle();
     bool shownModern = false;
 private:
-    static juce::Rectangle<float> lampWindow() { return { 470.f, 12.f, 220.f, 72.f }; }
+    static juce::Rectangle<float> lampWindow() { return modern::on ? juce::Rectangle<float> { 420.f, 10.f, 340.f, 76.f } : juce::Rectangle<float> { 470.f, 12.f, 220.f, 72.f }; }   // v30 (essai, proposition 19) : ecran elargi
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OrageAudioProcessorEditor)
 };

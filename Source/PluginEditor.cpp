@@ -841,6 +841,17 @@ static void paintSegments (juce::Graphics& g, juce::Component& c, const juce::St
         drawJewel (g, juce::Rectangle<float> (6.f, 6.f).withCentre ({ r.getCentreX(), r.getY() + 6.5f }), on, juce::Colour (look::T().led));
         g.setColour (on ? (look::themeIdx == 3 ? juce::Colour (look::T().led).brighter (0.4f) : look::print) : look::print.withAlpha (0.72f));
         const auto glyphArea = r.withTrimmedTop (13.f).withTrimmedBottom (r.getHeight() > 36.f ? 11.f : 0.f).reduced (7.f, 2.f);
+        if (modern::on)                                                               // v30 (essai, proposition 18) : octaves en pieds d'orgue, formes d'onde en icones
+        {
+            static const char* const feet[5][2] { { "-2", "32'" }, { "-1", "16'" }, { "0", "8'" }, { "+1", "4'" }, { "+2", "2'" } };
+            juce::String t = labels[i];
+            for (auto& f : feet) if (t == f[0]) t = f[1];
+            const auto ga = r.withTrimmedTop (11.f).reduced (juce::jmax (5.f, r.getWidth() * 0.26f), juce::jmax (3.f, (r.getHeight() - 11.f) * 0.22f));
+            if (t == labels[i] && drawGlyph (g, labels[i], ga)) continue;
+            g.setFont (font (9.5f));
+            g.drawText (t, r.withTrimmedTop (10.f), juce::Justification::centred, false);
+            continue;
+        }
         if (r.getHeight() > 36.f && drawGlyph (g, labels[i], glyphArea))
         {
             g.setFont (font (8.f));
@@ -1395,8 +1406,16 @@ void ModuleUnit::paint (juce::Graphics& g)
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.20f), b.getX(), b.getY() + bandH, juce::Colours::transparentWhite, b.getX() + b.getWidth() * 0.55f, b.getBottom(), false));
         g.fillRect (b.withTrimmedTop (bandH));
         const juce::Colour cream = C (tone.cream);
+        if (modern::on)                                                                       // v30 (essai, proposition 16) : bandeau sombre, filet de la couleur du module
+        {
+            g.setGradientFill (juce::ColourGradient (body.darker (0.55f), 0.f, b.getY(), body.darker (0.75f), 0.f, b.getY() + bandH, false));
+            g.fillRect (b.getX(), b.getY(), b.getWidth(), collapsed ? b.getHeight() : bandH);
+        }
+        else
+        {
         g.setGradientFill (juce::ColourGradient (cream.brighter (0.1f), 0.f, b.getY(), cream.darker (0.14f), 0.f, b.getY() + bandH, false));
         g.fillRect (b.getX(), b.getY(), b.getWidth(), collapsed ? b.getHeight() : bandH);
+        }
         if (! collapsed && si >= 0)                                                          // grand pictogramme du module, grave en filigrane sur la peinture
         {
             const float gh = juce::jmin (b.getHeight() - 52.f, 112.f), gw = gh * 1.25f;
@@ -1410,20 +1429,24 @@ void ModuleUnit::paint (juce::Graphics& g)
     {
         const float yy = b.getY() + bandH + 1.f;
         g.setColour (juce::Colours::black.withAlpha (0.5f)); g.fillRect (b.getX() + 1.f, yy + 1.5f, b.getWidth() - 2.f, 2.f);
+        if (modern::on) { g.setColour ((si >= 0 ? body.brighter (0.5f) : C (th.led)).withAlpha (0.9f)); g.fillRect (b.getX() + 1.f, yy - 1.f, b.getWidth() - 2.f, 2.f); }
+        else {
         g.setGradientFill (juce::ColourGradient (C (th.metalHi), 0.f, yy - 1.5f, C (th.metalLo).brighter (0.3f), 0.f, yy + 2.f, false));
         g.fillRect (b.getX() + 1.f, yy - 1.5f, b.getWidth() - 2.f, 3.4f);
+        }
     }
     const float cx = fixed ? 8.f : 26.f;
     baCrest (g, { cx, 0.f, 30.f, 34.f }, body.darker (0.3f), si, C (th.metalHi), C (th.metalLo).brighter (0.2f));
     const int tx = (int) cx + 36;
-    g.setColour (juce::Colour (0xff22262a));
-    g.setFont (juce::Font (juce::FontOptions (13.5f, juce::Font::bold | juce::Font::italic)));
+    const juce::Colour bandInk = modern::on ? look::print : juce::Colour (0xff22262a);
+    g.setColour (bandInk);
+    g.setFont (juce::Font (juce::FontOptions (13.5f, modern::on ? juce::Font::bold : (juce::Font::bold | juce::Font::italic))));
     g.drawText (title, tx, 3, getWidth() - tx - (fixed ? 12 : (isActive ? 98 : 62)) - (arrows() ? 52 : 0), 18, juce::Justification::centredLeft, false);
     if (arrows())                                                                         // v30 : changer l'ordre sans glisser
     {
         const float xa = (float) (getWidth() - (isActive ? 98 : 62) - 32);
-        modern::drawChevron (g, { xa, 13.f }, true, juce::Colour (0xff22262a).withAlpha (0.85f));
-        modern::drawChevron (g, { xa + 22.f, 13.f }, false, juce::Colour (0xff22262a).withAlpha (0.85f));
+        modern::drawChevron (g, { xa, 13.f }, true, bandInk.withAlpha (0.85f));
+        modern::drawChevron (g, { xa + 22.f, 13.f }, false, bandInk.withAlpha (0.85f));
     }
     if (! fixed && isActive)                                                             // bouton d'activation (bypass), comme sur Serum 2
     {
@@ -1438,14 +1461,14 @@ void ModuleUnit::paint (juce::Graphics& g)
     }
     if (! fixed)
     {
-        g.setColour (juce::Colour (0xff22262a).withAlpha (0.55f));                       // poignee de deplacement
+        g.setColour (bandInk.withAlpha (0.55f));                                          // poignee de deplacement
         for (int cx2 = 0; cx2 < 2; ++cx2) for (int cy = 0; cy < 3; ++cy)
             g.fillEllipse (7.f + (float) cx2 * 7.f, 6.f + (float) cy * 5.f, 3.f, 3.f);
         juce::Path tri;                                                                  // replier / deplier
         const float tx2 = (float) getWidth() - 46.f;
         if (collapsed) tri.addTriangle (tx2, 7.f, tx2, 19.f, tx2 + 10.f, 13.f);
         else           tri.addTriangle (tx2 - 1.f, 8.f, tx2 + 11.f, 8.f, tx2 + 5.f, 18.f);
-        g.setColour (juce::Colour (0xff22262a).withAlpha (0.85f));
+        g.setColour (bandInk.withAlpha (0.85f));
         g.fillPath (tri);
         const float xx = (float) getWidth() - 20.f;                                      // retirer du rack
         g.setColour (look::cvRing.withAlpha (0.95f));
