@@ -715,13 +715,14 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                 for (juce::Component* c : { (juce::Component*) dir, (juce::Component*) oct }) c->setVisible (! modern::on);
                 if (modern::on)                                                   // v30 : une colonne, de haut en bas : mode, direction, octaves, jeu
                 {
-                    const int x = r.getX(), w = r.getWidth(); int y = r.getY();
-                    t1->setBounds (x, y, w, 10); on->setBounds (x, y + 12, w, 40); y += 62;
-                    t5->setBounds (x, y, w, 10); dirSeg->setBounds (x, y + 12, w, 38); y += 60;
-                    t6->setBounds (x, y, w, 10); octSeg->setBounds (x, y + 12, juce::jmin (w, 240), 34); y += 56;
-                    t4->setBounds (x, y, w, 10);
+                    const int x = r.getX(), w = r.getWidth(); int y = r.getY() + 2;
+                    for (auto* t : { t1, t4, t5, t6 }) t->size = 12.f;                   // v30 : intitules plus grands (lisibilite)
+                    t1->setBounds (x, y, w, 15); on->setBounds (x, y + 18, w, 42); y += 70;
+                    t5->setBounds (x, y, w, 15); dirSeg->setBounds (x, y + 18, w, 42); y += 70;
+                    t6->setBounds (x, y, w, 15); octSeg->setBounds (x, y + 18, juce::jmin (w, 260), 38); y += 66;
+                    t4->setBounds (x, y, w, 15);
                     const int bw = w / 3;
-                    hold->setBounds (x, y + 12, bw - 4, 32); free->setBounds (x + bw, y + 12, bw - 4, 32); thru->setBounds (x + 2 * bw, y + 12, w - 2 * bw, 32); y += 54;
+                    hold->setBounds (x, y + 18, bw - 4, 34); free->setBounds (x + bw, y + 18, bw - 4, 34); thru->setBounds (x + 2 * bw, y + 18, w - 2 * bw, 34); y += 62;
                     trip->setVisible (paramInt (proc.apvts, "s_arpTriplet") != 0);
                     if (trip->isVisible()) { trip->setBounds (x, y, w / 2 - 4, 32); tap->setBounds (x + w / 2 + 4, y, w - w / 2 - 4, 32); }
                     else tap->setBounds (x, y, w, 32);
@@ -807,6 +808,7 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
                 rec->setBounds (r.getX() + 164, r.getY() + 12, 74, 28); rest->setBounds (r.getX() + 244, r.getY() + 14, 70, 24);
                 tie->setBounds (r.getX() + 164, r.getY() + 46, 74, 22); back->setBounds (r.getX() + 244, r.getY() + 46, 70, 22);
                 chd->setBounds (r.getX() + 164, r.getY() + 74, 150, 26);
+                t2->setVisible (! modern::on);                                    // v30 : texte d'aide retire en nouvelle interface
                 t2->setBounds (r.getX(), r.getY() + 74, 156, 34);
                 if (modern::on)                                                   // v30 : pas presque carres (hauteur des cases ~ largeur)
                 {
@@ -1221,6 +1223,7 @@ SynthPanel::SynthPanel (OrageAudioProcessor& p, int pg) : proc (p), page (pg)
         {
             on->setBounds (r.getX(), r.getY(), r.getWidth(), 38);
             place (r.withTrimmedTop (46).withTrimmedBottom (14), { rt, gt }, 0, r.getWidth() / 2);
+            tgp->setVisible (! modern::on);                                       // v30 : texte d'aide retire en nouvelle interface
             tgp->setBounds (r.getX(), r.getBottom() - 12, r.getWidth(), 12);
         };
     }
@@ -1642,7 +1645,7 @@ struct MatrixPage::RouteTags : public juce::Component
             g.setColour (col.brighter (0.35f)); g.drawText (t, x, 0, tw, getHeight(), juce::Justification::centred, false);
             x += tw + 6; any = true;
         }
-        if (! any) { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText (juce::String ("no route yet : pick ") + kModSrcNames[page.selectedSrc()] + " as a source above", getLocalBounds(), juce::Justification::centredLeft, false); }
+        if (! any && ! modern::on) { g.setFont (plain (10.f)); g.setColour (inkDim()); g.drawText (juce::String ("no route yet : pick ") + kModSrcNames[page.selectedSrc()] + " as a source above", getLocalBounds(), juce::Justification::centredLeft, false); }
     }
     MatrixPage& page;
 };
@@ -1981,6 +1984,9 @@ SynthEditor::SynthEditor (OrageAudioProcessor& p)
     content.addAndMakeVisible (matrixBtn);
     matrixPage = std::make_unique<MatrixPage> (p);
     content.addChildComponent (*matrixPage);
+    settingsPage = makeSettingsPage (p);
+    content.addChildComponent (*settingsPage);
+    fx.onSettingsTab = [this] { showTab (4); };
     fx.onStyleChanged = [this] { configureMatrixBtn(); if (arpPanel != nullptr) arpPanel->resized(); };
     fx.moveToolsTo (content);                                       // v26 : MIDI / LOOK / SETTINGS dans la barre des onglets
     synthTab.setToggleState (true, juce::dontSendNotification);
@@ -2013,6 +2019,7 @@ void SynthEditor::configureMatrixBtn()
         matrixBtn.setRadioGroupId (4242);
         matrixBtn.setToggleState (curTab == 3, juce::dontSendNotification);
         matrixBtn.onClick = [this] { showTab (3); };
+        auto& sb = fx.settingsButton(); sb.setClickingTogglesState (true); sb.setRadioGroupId (4242); sb.setToggleState (curTab == 4, juce::dontSendNotification);   // v30 : SETTINGS = onglet
     }
     else
     {
@@ -2020,7 +2027,8 @@ void SynthEditor::configureMatrixBtn()
         matrixBtn.setToggleState (false, juce::dontSendNotification);
         matrixBtn.setClickingTogglesState (true);
         matrixBtn.onClick = [this] { matrix->setVisible (matrixBtn.getToggleState()); matrix->toFront (false); };
-        if (curTab == 3) { synthTab.setToggleState (true, juce::dontSendNotification); showTab (0); }
+        auto& sb = fx.settingsButton(); sb.setRadioGroupId (0); sb.setToggleState (false, juce::dontSendNotification); sb.setClickingTogglesState (false);
+        if (curTab >= 3) { synthTab.setToggleState (true, juce::dontSendNotification); showTab (0); }
     }
     showTab (curTab);
 }
@@ -2029,6 +2037,8 @@ void SynthEditor::showTab (int t)
 {
     curTab = t;
     if (matrixPage != nullptr) matrixPage->setVisible (t == 3 && modern::on);
+    if (settingsPage != nullptr) settingsPage->setVisible (t == 4 && modern::on);
+    if (t == 4) fx.settingsButton().setToggleState (true, juce::dontSendNotification);
     if (synthPanel != nullptr) synthPanel->setVisible (t == 0);
     if (arpPanel != nullptr) arpPanel->setVisible (t == 1);
     fx.setDrawerTogglesVisible (t == 2);
@@ -2055,6 +2065,7 @@ void SynthEditor::resized()
     synthPanel->setBounds (fl, 30 + kHeaderH + 4, iw, kFxH - kHeaderH - 4);
     arpPanel->setBounds (fl, 30 + kHeaderH + 4, iw, kFxH - kHeaderH - 4);
     matrixPage->setBounds (fl, 30 + kHeaderH + 4, iw, kFxH - kHeaderH - 4);
+    settingsPage->setBounds (fl, 30 + kHeaderH + 4, iw, kFxH - kHeaderH - 4);
     matrix->setBounds (562, 32, 640, 42 + kSlots * 32 + 10);
     matrix->toFront (false);
 #else

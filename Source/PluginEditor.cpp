@@ -848,7 +848,7 @@ static void paintSegments (juce::Graphics& g, juce::Component& c, const juce::St
             for (auto& f : feet) if (t == f[0]) t = f[1];
             const auto ga = r.withTrimmedTop (11.f).reduced (juce::jmax (5.f, r.getWidth() * 0.26f), juce::jmax (3.f, (r.getHeight() - 11.f) * 0.22f));
             if (t == labels[i] && drawGlyph (g, labels[i], ga)) continue;
-            g.setFont (font (9.5f));
+            g.setFont (font (r.getHeight() >= 36.f ? 12.f : 10.5f));                    // v30 : plus lisible
             g.drawText (t, r.withTrimmedTop (10.f), juce::Justification::centred, false);
             continue;
         }
@@ -878,7 +878,7 @@ void LedToggle::paintButton (juce::Graphics& g, bool over, bool down)
     drawKey (g, r, on || down, over);
     drawJewel (g, juce::Rectangle<float> (7.f, 7.f).withCentre ({ r.getX() + 12.f, r.getCentreY() }), on, juce::Colour (look::T().led));
     g.setColour (on ? (look::themeIdx == 3 ? juce::Colour (look::T().led).brighter (0.4f) : look::print) : look::print.withAlpha (0.72f));
-    g.setFont (font (10.f));
+    g.setFont (font (modern::on && r.getHeight() >= 30.f ? 11.5f : 10.f));       // v30 : plus lisible en nouvelle interface
     g.drawText (getButtonText(), r.withTrimmedLeft (24.f), juce::Justification::centredLeft, false);
 }
 
@@ -1871,11 +1871,15 @@ struct SettingsPanel : public juce::Component
         {
             const int cw = (getWidth() - 30) / 2;
             static const int left[] { 1, 5, 6, 7, 11 }, right[] { 0, 2, 3, 4, 8, 9, 10 };
-            auto place = [&] (int k, int x, int y) { labels[(size_t) k]->setBounds (x, y, 150, 16); combos[(size_t) k]->setBounds (x + 158, y - 2, cw - 158, 24); hints[(size_t) k]->setBounds (x, y + 22, cw, 28); hints[(size_t) k]->setJustificationType (juce::Justification::topLeft); };
-            int y = 30; for (int k : left) if (k < (int) combos.size()) { place (k, 0, y); y += 64; }
-            midiTitle.setBounds (0, y, 200, 16); midiHint.setBounds (0, y + 18, cw, 28);
-            clearBtn.setBounds (0, y + 50, (cw - 8) / 2, 24); hydraBtn.setBounds ((cw - 8) / 2 + 8, y + 50, cw - (cw - 8) / 2 - 8, 24);
-            y = 30; for (int k : right) if (k < (int) combos.size()) { place (k, cw + 30, y); y += 64; }
+            const bool help = ! modern::on;                                        // v30 : textes d'aide retires en nouvelle interface (trop petits)
+            const int step = help ? 64 : 46;
+            for (auto& h : hints) h->setVisible (help);
+            midiHint.setVisible (help);
+            auto place = [&] (int k, int x, int y) { labels[(size_t) k]->setBounds (x, y + 2, 150, 18); combos[(size_t) k]->setBounds (x + 158, y - 2, cw - 158, 26); hints[(size_t) k]->setBounds (x, y + 24, cw, 28); hints[(size_t) k]->setJustificationType (juce::Justification::topLeft); };
+            int y = 34; for (int k : left) if (k < (int) combos.size()) { place (k, 0, y); y += step; }
+            midiTitle.setBounds (0, y + 6, 200, 16); midiHint.setBounds (0, y + 24, cw, 28);
+            clearBtn.setBounds (0, y + (help ? 50 : 30), (cw - 8) / 2, 26); hydraBtn.setBounds ((cw - 8) / 2 + 8, y + (help ? 50 : 30), cw - (cw - 8) / 2 - 8, 26);
+            y = 34; for (int k : right) if (k < (int) combos.size()) { place (k, cw + 30, y); y += step; }
             return;
         }
         int y = 12;
@@ -1929,6 +1933,30 @@ struct SettingsWindow : public juce::Component
     juce::TextButton closeBtn;
     std::function<void()> onClose;
 };
+
+// v30 (nouvelle interface) : SETTINGS en onglet : une plaque comme les autres pages, le panneau en deux colonnes, sans textes d'aide
+struct SettingsPage : public juce::Component
+{
+    explicit SettingsPage (OrageAudioProcessor& p) : unit (nullptr, -1, "SETTINGS", 100, true), panel (p)
+    {
+        addAndMakeVisible (unit);
+        unit.addAndMakeVisible (panel);
+        unit.layoutFn = [this] (juce::Rectangle<int> r) { panel.setBounds (r.reduced (14, 6)); };
+    }
+    void resized() override
+    {
+        paintFacade (tex, getWidth(), getHeight(), false);
+        unit.fullHeight = getHeight() - 8;
+        unit.setBounds (10, 0, getWidth() - 20, getHeight() - 8);
+    }
+    void paint (juce::Graphics& g) override { g.drawImageAt (tex, 0, 0); }
+    juce::Image tex;
+    ModuleUnit unit;
+    SettingsPanel panel;
+};
+}
+std::unique_ptr<juce::Component> makeSettingsPage (OrageAudioProcessor& p) { return std::make_unique<SettingsPage> (p); }
+namespace {
 }
 #endif
 
@@ -1991,6 +2019,7 @@ OrageAudioProcessorEditor::OrageAudioProcessorEditor (OrageAudioProcessor& p, ju
     settingsBtn.setButtonText ("SETTINGS");
     settingsBtn.onClick = [this]
     {
+        if (modern::on && onSettingsTab) { onSettingsTab(); return; }              // v30 : SETTINGS est un onglet
         if (modern::on && dialogHost != nullptr)                                   // v30 : vraie fenetre au milieu du plugin
         {
             juce::Component::SafePointer<OrageAudioProcessorEditor> sp (this);
@@ -2962,5 +2991,5 @@ void OrageAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText (scope ? "SCOPE" : "HEAT", (int) win.getRight() + 10, (int) win.getCentreY() - 14, 60, 14, juce::Justification::centredLeft, false);
     g.setColour (juce::Colour (th.trim).withAlpha (0.8f));
     g.setFont (font (8.5f, false));
-    g.drawText ("click to switch", (int) win.getRight() + 10, (int) win.getCentreY(), 74, 12, juce::Justification::centredLeft, false);
+    if (! modern::on) g.drawText ("click to switch", (int) win.getRight() + 10, (int) win.getCentreY(), 74, 12, juce::Justification::centredLeft, false);   // v30 : texte d'aide retire en nouvelle interface
 }

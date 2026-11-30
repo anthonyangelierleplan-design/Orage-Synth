@@ -37,6 +37,9 @@ constexpr int kFxH = 832;         // hauteur de conception de l'editeur d'effets
 constexpr int kFoldNode = 99;     // v30 : module WAVEFOLDER du rack (synthe) : pas un noeud audio du moteur, il agit dans chaque voix
 
 class OrageAudioProcessorEditor;
+#if ORAGE_SYNTH
+std::unique_ptr<juce::Component> makeSettingsPage (OrageAudioProcessor&);   // v30 : page SETTINGS (onglet de la nouvelle interface)
+#endif
 class RackView;
 class PatchBay;
 class PatchPanel;
@@ -465,6 +468,8 @@ private:
     void saveScopePref() const;
 public:
     std::function<void()> onThemeChanged;                        // pour que la fenetre parente repeigne ses propres fonds
+    std::function<void()> onSettingsTab;                         // v30 : SETTINGS en onglet (nouvelle interface)
+    juce::TextButton& settingsButton() { return settingsBtn; }
     std::unique_ptr<juce::Component> settingsWin;                // v30 : fenetre SETTINGS (nouvelle interface)
     std::function<void()> onStyleChanged;                        // v30 : ancienne / nouvelle interface (la fenetre parente change l'onglet MATRIX)
     void applyStyle();
