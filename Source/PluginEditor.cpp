@@ -588,10 +588,10 @@ void KnobUnit::mouseDown (const juce::MouseEvent& e)
         if (r == 50 && macroK >= 0)
         {
             auto* w = new juce::AlertWindow ("MACRO " + juce::String (macroK + 1), juce::String::fromUTF8 ("Nom de la macro (vide = nom automatique) :"), juce::MessageBoxIconType::NoIcon);
-            w->addTextEditor ("n", pr->macroNames[macroK]);
+            w->addTextEditor ("n", pr->macroName (macroK));
             w->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
             w->addButton ("ANNULER", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-            w->enterModalState (true, juce::ModalCallbackFunction::create ([w, pr, macroK] (int ok) { if (ok == 1) pr->macroNames[macroK] = w->getTextEditorContents ("n").trim().toUpperCase().substring (0, 14); }), true);
+            w->enterModalState (true, juce::ModalCallbackFunction::create ([w, pr, macroK] (int ok) { if (ok == 1) pr->setMacroName (macroK, w->getTextEditorContents ("n").trim().toUpperCase().substring (0, 14)); }), true);
             return;
         }
         if (r >= 100 && r < 200) pr->assignKnobMod (dst, r - 100);
@@ -2332,8 +2332,8 @@ void OrageAudioProcessorEditor::buildUnits()
     }
     for (int s = 0; s < kNumSrc; ++s) patchPanel.cvOut[s] = patchBay.makeJack (patchPanel, JackKind::CvOut, s);
     for (int d = 0; d < kNumCv; ++d)  patchPanel.cvIn[d]  = patchBay.makeJack (patchPanel, JackKind::CvIn, d);
-    mk (side, "mix", "DRY / WET", "DRY", "WET", CvMix);
-    mk (side, "output", "OUTPUT", "-", "+");
+    mk (side, "mix", "DRY / WET", "0", "10", CvMix);                                   // v30 : sans les petites butees DRY / WET (elles touchaient le nom)
+    mk (side, "output", "OUTPUT");
     side.addAndMakeVisible (foot);
     footAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "on", foot);
 

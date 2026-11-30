@@ -207,6 +207,7 @@ private:
     std::vector<std::unique_ptr<Tile>> tiles;
     int selSrc = 0; bool shownLink = false;
     std::unique_ptr<BigCurve> bigCurve;
+    std::unique_ptr<SegmentSelector> waveSel;
     std::vector<std::unique_ptr<juce::ComboBox>> edCombos;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> edComboAtt;
     std::unique_ptr<LedToggle> link;

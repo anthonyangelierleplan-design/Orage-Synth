@@ -1481,7 +1481,8 @@ juce::ValueTree OrageAudioProcessor::captureState()
     state.setProperty ("rack", juce::String (engine.serializeRack()), nullptr);
     state.setProperty ("bypass", (int) engine.bypassMask.load(), nullptr);
     state.setProperty ("presetName", presetName, nullptr);
-    { juce::String mn; for (auto& s : macroNames) mn << s.replace ("|", "/") << "|"; state.setProperty ("macroNames", mn, nullptr); }   // v30 : noms des macros
+    { juce::String mn; for (int k = 0; k < 8; ++k) mn << macroName (k).replace ("|", "/") << "|"; state.setProperty ("macroNames", mn, nullptr); }
+    state.setProperty ("knobs30", 1, nullptr);                             // v30 : courbe du NOISE et SYMMETRY du wavefolder (un projet d'avant est converti au chargement)   // v30 : noms des macros
     state.setProperty ("category", presetCategory, nullptr);
     state.setProperty ("hdr", headerScope.load(), nullptr);
     { juce::String c; for (int k = 0; k < chordN; ++k) c << chordIv[k] << ","; state.setProperty ("chord", c, nullptr); }
@@ -1549,7 +1550,7 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
     presetCategory = state.getProperty ("category", "").toString();
     {   // v30 : noms des macros (vides = nom automatique)
         juce::StringArray mn; mn.addTokens (state.getProperty ("macroNames", "").toString(), "|", "");
-        for (int k = 0; k < 8; ++k) macroNames[k] = k < mn.size() ? mn[k] : juce::String();
+        for (int k = 0; k < 8; ++k) setMacroName (k, k < mn.size() ? mn[k] : juce::String());
     }
     headerScope.store ((int) state.getProperty ("hdr", 0));
     {
@@ -1641,6 +1642,14 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
             juce::ValueTree d ("PARAM"); d.setProperty ("id", b + "Dir", nullptr); d.setProperty ("value", dir, nullptr);
             state.appendChild (d, nullptr);
         }
+    }
+    if (! state.hasProperty ("knobs30"))                                   // v30 : projet d'avant : NOISE (courbe au carre) et SYMMETRY (decalage constant) gardent le meme son
+    {
+        juce::ValueTree nz, fo, fs;
+        for (auto c : state)
+            if (c.hasProperty ("id")) { const auto id = c.getProperty ("id").toString(); if (id == "s_noise") nz = c; else if (id == "s_fold") fo = c; else if (id == "s_foldSym") fs = c; }
+        if (nz.isValid()) nz.setProperty ("value", std::sqrt (juce::jmax (0.0, (double) nz.getProperty ("value", 0.0))), nullptr);
+        if (fs.isValid()) fs.setProperty ("value", (double) fs.getProperty ("value", 0.0) * 0.6 * (fo.isValid() ? (double) fo.getProperty ("value", 0.0) : 0.0) / 0.8, nullptr);
     }
 #endif
     apvts.replaceState (state);
@@ -1786,7 +1795,7 @@ void OrageAudioProcessor::loadFactoryPreset (int i)
 #endif
     engine.clearPatch();
     engine.bypassMask.store (0);
-    for (auto& s : macroNames) s.clear();
+    for (int k = 0; k < 8; ++k) setMacroName (k, {});
     if (i == 0) engine.setRack ({ NBbd, NSpring }); else engine.setDefaultRack();      // Init = delay + spring (mix a zero) ; tous les modules pour les autres ; les autres presets utilisent tous les modules
     if (i != 0 && juce::String (kFactory[i].category) == "Rack FX") legacyFxDefaults (*this);
     if (i != 0) setParamReal ("s_drive", 0.2f);                                     // v29 : les presets d'usine gardent l'ancien DRIVE par defaut (20 %) ; seul Init passe a 0

@@ -1242,7 +1242,7 @@ void SynthPanel::timerCallback()
     {
         juce::String name = "MACRO " + juce::String ((int) k + 1);
         if (proc.isLearning ("s_m" + juce::String ((int) k + 1))) name = "LEARN CC...";
-        else if (proc.macroNames[k].isNotEmpty()) name = proc.macroNames[k];          // v30 : nom donne par l'utilisateur (clic droit > Renommer)
+        else if (proc.macroName ((int) k).isNotEmpty()) name = proc.macroName ((int) k);          // v30 : nom donne par l'utilisateur (clic droit > Renommer)
         else
             for (int sl = 1; sl <= kSlots; ++sl)
             {
@@ -1748,7 +1748,9 @@ MatrixPage::MatrixPage (OrageAudioProcessor& p) : proc (p)
         const int rx = r.getRight() - 186;
         const int lw = rx - 12 - r.getX(), comboH = edCombos.empty() ? 0 : 32;
         tags->setBounds (r.getX(), r.getY(), lw, 22);
-        const juce::Rectangle<int> view (r.getX(), r.getY() + 30, lw, r.getHeight() - 32 - comboH);
+        const int waveH = waveSel != nullptr ? 34 : 0;
+        const juce::Rectangle<int> view (r.getX(), r.getY() + 30, lw, r.getHeight() - 32 - comboH - waveH);
+        if (waveSel != nullptr) waveSel->setBounds (r.getX(), view.getBottom() + 4, lw, 30);
         if (lfoView != nullptr) lfoView->setBounds (view);
         bigCurve->setBounds (view);
         for (size_t k = 0; k < edCombos.size(); ++k)
@@ -1786,6 +1788,7 @@ void MatrixPage::selectSource (int src)
     selSrc = src;
     const bool lfo = src >= MsLfo1 && src <= MsLfo4;
     if (lfoView != nullptr) { uLfo->removeChildComponent (lfoView.get()); lfoView.reset(); }
+    if (waveSel != nullptr) { uLfo->removeChildComponent (waveSel.get()); waveSel.reset(); }
     for (auto& k : lfoKnobs) uLfo->removeChildComponent (k.get());
     for (auto& c : edCombos) uLfo->removeChildComponent (c.get());
     edComboAtt.clear(); edCombos.clear(); lfoKnobs.clear(); syncAtt.reset(); retrigAtt.reset();
@@ -1817,7 +1820,8 @@ void MatrixPage::selectSource (int src)
             const double hz = 0.05 * std::pow (20000.0, v);
             return juce::String (hz, hz < 10.0 ? 2 : (hz < 100.0 ? 1 : 0)) + " Hz";
         };
-        mkK (pre + "Wave", "WAVE")->setChoices ({ "SIN", "TRI", "SAW", "SQR", "S&H" });
+        waveSel = std::make_unique<SegmentSelector> (ap, pre + "Wave", juce::StringArray { "SIN", "TRI", "SAW", "SQR", "S&H" });   // v30 : 5 boutons a icone (le petit potard cranté etait illisible)
+        uLfo->addAndMakeVisible (*waveSel);
         mkK (pre + "Slew", "SLEW");
         mkK (pre + "Fade", "FADE")->valueText = [] (double v) { return juce::String (v * 4.0, 1) + " s"; };
         syncAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (ap, pre + "Sync", *lfoSync);
@@ -1828,9 +1832,11 @@ void MatrixPage::selectSource (int src)
         title = "VELOCITY";
         mkK ("s_velAmp", "TO VOLUME")->valueText = pct;
         mkK ("s_fmVel", "TO FM")->valueText = pct;
-        auto* c = combo ({ "Curve : soft", "Curve : linear  (default)", "Curve : hard" }, juce::roundToInt (rawOf (ap, "s_velCurve")),
-                         [&ap] (int k) { setReal (ap, "s_velCurve", (float) k); });
-        juce::ignoreUnused (c);
+        edCombos.push_back (std::make_unique<juce::ComboBox>());             // suit le parametre (preset, automation)
+        auto* c = edCombos.back().get();
+        c->setScrollWheelEnabled (false); c->addItemList ({ "Curve : soft", "Curve : linear  (default)", "Curve : hard" }, 1);
+        edComboAtt.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (ap, "s_velCurve", *c));
+        uLfo->addAndMakeVisible (*c);
     }
     else if (src == MsChanAT)
     {
@@ -1917,7 +1923,7 @@ void MatrixPage::timerCallback()
         if (selSrc == MsAmpEnv && (rawOf (proc.apvts, "s_envLink") > 0.5f) != shownLink) selectSource (MsAmpEnv);
         for (int m = 0; m < kMacros; ++m)                                                // noms des macros (clic droit > Renommer)
         {
-            const juce::String nm = proc.macroNames[m].isNotEmpty() ? proc.macroNames[m] : "MACRO " + juce::String (m + 1);
+            const juce::String nm = proc.macroName (m).isNotEmpty() ? proc.macroName (m) : "MACRO " + juce::String (m + 1);
             if (macroKnobs[(size_t) m]->text != nm) { macroKnobs[(size_t) m]->text = nm; macroKnobs[(size_t) m]->repaint(); }
         }
         if (tick % 15 == 0) for (auto& t : tiles) if (! t->isLfo()) t->repaint();
