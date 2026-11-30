@@ -2038,7 +2038,11 @@ void SynthEditor::showTab (int t)
     curTab = t;
     if (matrixPage != nullptr) matrixPage->setVisible (t == 3 && modern::on);
     if (settingsPage != nullptr) settingsPage->setVisible (t == 4 && modern::on);
-    if (t == 4) fx.settingsButton().setToggleState (true, juce::dontSendNotification);
+    if (modern::on)                                                             // un seul onglet allume (SETTINGS n'est pas forcement dans la meme rangee)
+    {
+        fx.settingsButton().setToggleState (t == 4, juce::dontSendNotification);
+        if (t == 4) for (auto* b : { &synthTab, &arpTab, &fxTab, &matrixBtn }) b->setToggleState (false, juce::dontSendNotification);
+    }
     if (synthPanel != nullptr) synthPanel->setVisible (t == 0);
     if (arpPanel != nullptr) arpPanel->setVisible (t == 1);
     fx.setDrawerTogglesVisible (t == 2);
