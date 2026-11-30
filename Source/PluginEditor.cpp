@@ -555,7 +555,7 @@ void KnobUnit::mouseDown (const juce::MouseEvent& e)
         m.addSectionHeader (juce::String::fromUTF8 ("Modulation de ce potard (2 sources max)"));
         fam ("Assigner \xc3\xa0  >  LFO", { MsLfo1, MsLfo2, MsLfo3, MsLfo4 });
         fam ("Assigner \xc3\xa0  >  MACROS", { MsMac1, MsMac2, MsMac3, MsMac4, MsMac5, MsMac6, MsMac7, MsMac8 });
-        fam ("Assigner \xc3\xa0  >  ENVELOPPES", { MsEnv, MsAmpEnv });
+        fam ("Assigner \xc3\xa0  >  ENVELOPPES", { MsEnv, MsAmpEnv, MsEnv3 });
         fam ("Assigner \xc3\xa0  >  JEU", { MsVel, MsWheel, MsChanAT, MsPolyAT, MsKey, MsRandom });
         fam ("Assigner \xc3\xa0  >  PISTES ARP", { MsArp1, MsArp2, MsArp3, MsArp4, MsArp5, MsArp6, MsArp7, MsArp8 });
         static const char* const dirName[3] { "Avant  (l'anneau part du potard vers le haut)", "Arri\xc3\xa8re  (l'anneau part du potard vers le bas)", "Les deux  (l'anneau s'\xc3\xa9largit des deux c\xc3\xb4t\xc3\xa9s)" };
@@ -1621,6 +1621,16 @@ void OrageAudioProcessorEditor::removeFold()
 {
     for (auto* id : { "s_fold", "s_foldSym", "s_foldShow", "s_foldByp" })
         if (auto* q = proc.apvts.getParameter (id)) q->setValueNotifyingHost (q->getDefaultValue());
+#if ORAGE_SYNTH
+    auto setRaw = [this] (const juce::String& id, float v) { if (auto* q = proc.apvts.getParameter (id)) q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+    for (int s = 1; s <= orage::kSlots; ++s)                                      // v30 : retirer le module coupe aussi les modulations qui le visent (sinon il revenait tout seul)
+    {
+        const juce::String pre ("s_slot" + juce::String (s));
+        const int d = juce::roundToInt (proc.apvts.getRawParameterValue (pre + "Dst")->load());
+        if (d == orage::MdFold || d == orage::MdFoldSym) { setRaw (pre + "Src", 0.f); setRaw (pre + "Dst", 0.f); setRaw (pre + "Amt", 0.f); }
+    }
+    if (juce::roundToInt (proc.apvts.getRawParameterValue ("s_env2Dst")->load()) == 5) setRaw ("s_env2Dst", 0.f);   // ENV 2 -> Wavefold
+#endif
     refreshRack();
 }
 
@@ -2823,17 +2833,56 @@ void OrageAudioProcessorEditor::drawScope (juce::Graphics& g, juce::Rectangle<fl
 
     static float buf[4096];
     proc.copyScope (buf, 4096);
-    // declenchement : passage par zero montant ; l'affichage couvre ~2,5 periodes
-    int first = -1, last = -1, count = 0;
-    for (int i = 40; i < 4096 - 8; ++i)
-        if (buf[i - 1] < -0.004f && buf[i] >= 0.f) { if (first < 0) first = i; last = i; ++count; }
-    int span = 1024, start = 4096 - 1024;
-    if (count >= 2)
+    // v30 : oscilloscope stable (facon MOscilloscope) : periode mesuree par autocorrelation (lissee), 2 periodes affichees,
+    // et parmi les passages par zero montants (avec hysteresis), celui qui ressemble le plus a l'image precedente
+    int span = 1024, start = 4096 - 1024 - 1;
     {
-        const float period = (float) (last - first) / (float) (count - 1);
-        span = juce::jlimit (96, 2000, juce::roundToInt (period * 2.5f));
-        start = first;
-        for (int i = last; i >= first; --i) if (buf[i - 1] < -0.004f && buf[i] >= 0.f && i + span < 4096) { start = i; break; }
+        float pkAll = 0.f; for (int i = 2048; i < 4096; ++i) pkAll = juce::jmax (pkAll, std::abs (buf[i]));
+        if (pkAll > 0.0003f)
+        {
+            int bestLag = 0; float bestC = 0.f;                                          // periode : correlation normalisee (comme un accordeur) sur la fin du tampon
+            {
+                const int n0 = 4096 - 1700, nL = 1600 - 32;
+                static float c[1600];
+                for (int k = 0; k < nL; ++k)
+                {
+                    const int lag = 32 + k; float ab = 0.f, aa = 0.f, bb = 0.f;
+                    for (int i = n0; i < 4096 - lag; i += 2) { const float x = buf[i], y = buf[i + lag]; ab += x * y; aa += x * x; bb += y * y; }
+                    c[k] = ab / juce::jmax (1.0e-12f, std::sqrt (aa * bb));
+                }
+                int z = 0; while (z < nL && c[z] >= 0.f) ++z;                            // apres le premier passage sous zero...
+                float cm = 0.f; for (int k = z; k < nL; ++k) cm = juce::jmax (cm, c[k]);
+                for (int k = z + 1; k < nL - 1; ++k)                                     // ...le premier pic proche du plus haut = la periode
+                    if (c[k] >= 0.85f * cm && c[k] >= c[k - 1] && c[k] >= c[k + 1]) { bestLag = 32 + k; bestC = c[k]; break; }
+            }
+            if (bestLag > 0 && bestC > 0.3f)
+                scopePeriod = (scopePeriod <= 0.f || std::abs ((float) bestLag - scopePeriod) > scopePeriod * 0.08f) ? (float) bestLag : scopePeriod + 0.3f * ((float) bestLag - scopePeriod);
+            if (scopePeriod > 0.f) span = juce::jlimit (64, 3000, juce::roundToInt (scopePeriod * 2.f));
+            const float hy = pkAll * 0.08f;
+            auto score = [&] (int st)                                                    // ecart avec l'image precedente (128 points)
+            {
+                if (scopePrev.size() != 128) return 0.f;
+                float d = 0.f;
+                for (int k = 0; k < 128; ++k) { const float v = buf[st + k * span / 128]; d += std::abs (v - scopePrev[(size_t) k]); }
+                return d;
+            };
+            int best = -1; float bestScore = 1.0e30f; bool below = false;
+            for (int i = 4096 - span - 2; i > 64 && i > 4096 - span - 2 - 3 * juce::jmax (64, span); --i)
+            {   // on remonte le temps : passages montants a travers +hy apres etre passe sous -hy
+                if (buf[i] < -hy) below = true;
+                if (below && buf[i] < hy && buf[i + 1] >= hy)
+                {
+                    const float sc = score (i + 1);
+                    if (sc < bestScore) { bestScore = sc; best = i + 1; }
+                    below = false;
+                    if (scopePrev.size() != 128) break;                                  // premiere image : le plus recent suffit
+                }
+            }
+            if (best >= 0) start = best;
+            else start = 4096 - span - 1;
+            scopePrev.resize (128);
+            for (int k = 0; k < 128; ++k) scopePrev[(size_t) k] = buf[start + k * span / 128];
+        }
     }
     float pk = 0.f;
     for (int i = 0; i < span; ++i) pk = juce::jmax (pk, std::abs (buf[start + i]));

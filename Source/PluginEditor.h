@@ -458,6 +458,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> footAtt;
     juce::TextButton clearRackBtn, clearPatchBtn, resetBtn, themeBtn { "LOOK" };
     float scopeGain = 1.f;
+    float scopePeriod = 0.f; std::vector<float> scopePrev;      // v30 : oscilloscope stable (periode lissee, image precedente)
     bool scopeAuto = true; float scopeTrimDb = 0.f, scopeManualDb = 20.f;       // oscilloscope : gain auto (+ ajustement fin) ou manuel
     juce::Rectangle<float> scopeBtn (int k) const;                               // 0 : '-', 1 : '+', 2 : AUTO
     void scopeNudge (float dDb);

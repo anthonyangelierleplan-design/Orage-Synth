@@ -189,6 +189,7 @@ const std::vector<SynDef>& synDefs()
         B ("s_seqChord", "Step Record Chord", true);                                                                      // Chord Seq (v24) : en REC, les notes jouees ensemble vont dans le meme pas
         F ("s_char", "Character", 0, 1, 0);
         B ("s_foldShow", "Wavefolder In Rack", false);  B ("s_foldByp", "Wavefolder Bypass", false);                    // v30 : le WAVEFOLDER est un module du rack EFFECTS (il plie toujours chaque note, avant le filtre)
+        F ("s_e3A", "Env3 Attack", 0, 1, 0.4f);  F ("s_e3D", "Env3 Decay", 0, 1, 0.6f);  F ("s_e3S", "Env3 Sustain", 0, 1, 0.f);  F ("s_e3R", "Env3 Release", 0, 1, 0.5f);  B ("s_e3Loop", "Env3 Loop", false);   // v30 : ENV 3 libre (matrice)
         F ("s_velAmp", "Velocity To Volume", 0, 1, 0.65f);  C ("s_velCurve", "Velocity Curve", "Soft|Linear|Hard", 1);  // v30 : reglages de la source VELOCITY (defaut = comportement d'avant)                                                                               // v28 : instabilite facon vieux MS-10 (0 = Orage stable, comme avant)
         return v;
     }();
@@ -1188,6 +1189,7 @@ orage::SynthParams OrageAudioProcessor::readSynth()
     seqChord = b();
     s.character = f();
     f(); s.foldByp = b() ? 1 : 0;                                          // s_foldShow : seulement l'affichage du module
+    s.e3A = sec(); s.e3D = sec(); s.e3S = f(); s.e3R = sec(); s.e3Loop = b() ? 1 : 0;
     s.velAmp = f(); s.velCurve = n();
     jassert (i == rawSyn.size());
     s.quality = quality.load();
