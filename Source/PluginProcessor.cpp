@@ -840,14 +840,14 @@ void v27_Tonewheel_Drive (OrageAudioProcessor& p)
     S (p, { {"s_wave1",1},{"s_wave2",0},{"s_oct2",3},{"s_lvl1",0.75f},{"s_lvl2",0.22f},{"s_ftype",2},{"s_lpf",0.66f},{"s_lpfRes",0.05f},{"s_key",1.f},
             {"s_fltEnv",0.22f},{"s_fA",0.f},{"s_fD",0.12f},{"s_fS",0.f},{"s_aA",0.f},{"s_aD",0.3f},{"s_aS",1.f},{"s_aR",0.1f},{"s_l2Rate",0.42f},
             {"power",0.3f},{"material",1},{"springMix",0.18f},{"springDecay",0.45f},{"output",-13.8f} });
-    M (p, 1, MsLfo2, MdLevel, 0.1f); M (p, 2, MsLfo2, MdPan, 0.35f); M (p, 3, MsWheel, MdLfo2Rate, 0.55f); M (p, 4, MsVel, MdFxPower, 0.2f);
+    M (p, 1, MsLfo2, MdLevel, 0.1f); M (p, 2, MsLfo2, MdPan, 0.35f); M (p, 3, MsWheel, MdLfo2Rate, 0.1155f); M (p, 4, MsVel, MdFxPower, 0.2f);
 }
 void v27_Gospel_Bars (OrageAudioProcessor& p)
 {   // tirettes 8' + 4' + quinte, douces ; chorus-vibrato par le BBD (sans repetition), reverb de salle
     S (p, { {"s_wave1",3},{"s_wave2",3},{"s_oct2",3},{"s_tune2",7},{"s_lvl1",0.8f},{"s_lvl2",0.45f},{"s_ftype",2},{"s_lpf",0.8f},{"s_lpfRes",0.f},{"s_key",1.f},
             {"s_fltEnv",0.f},{"s_aA",0.02f},{"s_aD",0.3f},{"s_aS",1.f},{"s_aR",0.18f},{"s_l2Rate",0.4f},
             {"bbdMix",0.35f},{"bbdTime",0.04f},{"bbdFb",0.f},{"bbdMod",0.7f},{"bbdPing",0},{"revMix",0.22f},{"revDecay",0.6f},{"output",-7.1f} });
-    M (p, 1, MsLfo2, MdPan, 0.3f); M (p, 2, MsWheel, MdLfo2Rate, 0.55f); M (p, 3, MsWheel, MdBbdMix, 0.3f);
+    M (p, 1, MsLfo2, MdPan, 0.3f); M (p, 2, MsWheel, MdLfo2Rate, 0.1155f); M (p, 3, MsWheel, MdBbdMix, 0.3f);
 }
 void v27_Cathedral_Pipes (OrageAudioProcessor& p)
 {   // orgue a tuyaux : 8' + 16', attaque d'air, grande nef
@@ -1484,6 +1484,7 @@ juce::ValueTree OrageAudioProcessor::captureState()
     state.setProperty ("bypass", (int) engine.bypassMask.load(), nullptr);
     state.setProperty ("presetName", presetName, nullptr);
     { juce::String mn; for (int k = 0; k < 8; ++k) mn << macroName (k).replace ("|", "/") << "|"; state.setProperty ("macroNames", mn, nullptr); }
+    state.setProperty ("lfoRate30", 1, nullptr);                          // v30 : echelle de la modulation de vitesse des LFO
     state.setProperty ("knobs30", 1, nullptr);                             // v30 : courbe du NOISE et SYMMETRY du wavefolder (un projet d'avant est converti au chargement)   // v30 : noms des macros
     state.setProperty ("category", presetCategory, nullptr);
     state.setProperty ("hdr", headerScope.load(), nullptr);
@@ -1643,6 +1644,18 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
             amtN.setProperty ("value", std::fabs (amt), nullptr);
             juce::ValueTree d ("PARAM"); d.setProperty ("id", b + "Dir", nullptr); d.setProperty ("value", dir, nullptr);
             state.appendChild (d, nullptr);
+        }
+    }
+    if (! state.hasProperty ("lfoRate30"))                                 // v30 : la modulation de vitesse des LFO couvre toute la course du potard : un projet d'avant garde la meme profondeur
+    {
+        for (int sl = 1; sl <= 16; ++sl)
+        {
+            juce::ValueTree dN, aN;
+            for (auto c : state)
+                if (c.hasProperty ("id")) { const auto id = c.getProperty ("id").toString(); if (id == "s_slot" + juce::String (sl) + "Dst") dN = c; else if (id == "s_slot" + juce::String (sl) + "Amt") aN = c; }
+            if (! dN.isValid() || ! aN.isValid()) continue;
+            const int d = juce::roundToInt ((float) dN.getProperty ("value", 0.0));
+            if (d >= orage::MdLfo1Rate && d <= orage::MdLfo4Rate) aN.setProperty ("value", (double) aN.getProperty ("value", 0.0) * 0.21, nullptr);
         }
     }
     if (! state.hasProperty ("knobs30"))                                   // v30 : projet d'avant : NOISE (courbe au carre) et SYMMETRY (decalage constant) gardent le meme son
