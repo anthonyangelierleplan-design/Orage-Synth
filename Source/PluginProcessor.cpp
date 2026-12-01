@@ -96,7 +96,7 @@ const PDef kDefs[] = {
     { "tapeCrunch","Cassette Crunch",  0,   1,  0,    kFloat,  nullptr },
     { "tapeMix",   "Cassette Mix",     0,   1,  1,    kFloat,  nullptr },
     { "tapeModel", "Tape Model",       0,   1,  1,    kChoice, "Cassette (old)|Tape" },   // v25 : 0 = ancien moteur CASSETTE (anciens projets), 1 = TAPE
-    { "tpDrive",   "Tape Drive",       0,   1,  0,    kFloat,  nullptr },          // module TAPE (v25) : 50 % = Philips D6410, passe propre
+    { "tpDrive",   "Tape Drive",       0,   1,  0,    kFloat,  nullptr },          // module TAPE (v25) : 50 % = reference deck D6410, passe propre
     { "tpAlc",     "Tape ALC",         0,   1,  0,    kFloat,  nullptr },
     { "tpColor",   "Tape Color",       0,   1,  0,    kFloat,  nullptr },
     { "tpWow",     "Tape Wow",         0,   1,  0,    kFloat,  nullptr },
@@ -158,7 +158,7 @@ const std::vector<SynDef>& synDefs()
         C ("s_arpOn", "Arp", "Off|On|Latch", 0);
         C ("s_arpMode", "Arp Direction", "Up|Down|Up-Down|Played|Random|Converge|Chord", 0);   // Chord (v23) : ajoute a la fin
         C ("s_arpOct", "Arp Range", "1 Oct|2 Oct|3 Oct|4 Oct", 0);
-        C ("s_ftype", "Filter Type", "MS-10 (circuit)|Ladder CEM3320 (circuit)|SEM (circuit)", 0);  F ("s_semMorph", "SEM Morph", 0, 1, 0);
+        C ("s_ftype", "Filter Type", "Razor (circuit)|Ladder CEM3320 (circuit)|State Var (circuit)", 0);  F ("s_semMorph", "SV Morph", 0, 1, 0);
         C ("s_assign", "Key Assign", "Poly|Mono|Unison|Share|Chord", 0);  B ("s_hold", "Hold", false);
         F ("s_uniDetune", "Unison Detune", 0, 1, 0.3f);  B ("s_chordLearn", "Chord Learn", false);
         for (int i = 5; i <= kMacros; ++i) F ("s_m" + juce::String (i), "Macro " + juce::String (i), 0, 1, 0);
@@ -889,15 +889,15 @@ const Factory kFactory[] = {
     { "Amber Strings", "Pad", v18_Amber_Strings }, { "Cold Aurora", "Pad", v18_Cold_Aurora }, { "Dust Bowl", "Pad", v18_Dust_Bowl }, { "Moon Sync", "Pad", v18_Moon_Sync },
     { "Warm Brass Pad", "Pad", v18_Warm_Brass_Pad }, { "Hollow Wind", "Pad", v18_Hollow_Wind }, { "Slow Motion Chord", "Pad", v18_Slow_Motion_Chord }, { "Giant Space", "Pad", v18_Giant_Space },
     { "Pulse Silk", "Pad", v18_Pulse_Silk }, { "Blue Hour", "Pad", v18_Blue_Hour }, { "Ladder Sub", "Bass", v18_Ladder_Sub }, { "Pro Pluck Bass", "Bass", v18_Pro_Pluck_Bass },
-    { "Acid MS-10", "Bass", v18_Acid_MS_10 }, { "Reese Deep", "Bass", v18_Reese_Deep }, { "Growl FM", "Bass", v18_Growl_FM }, { "Fat Moog", "Bass", v18_Fat_Moog },
+    { "Acid Razor", "Bass", v18_Acid_MS_10 }, { "Reese Deep", "Bass", v18_Reese_Deep }, { "Growl FM", "Bass", v18_Growl_FM }, { "Fat Ladder", "Bass", v18_Fat_Moog },
     { "Sync Snarl", "Bass", v18_Sync_Snarl }, { "Wobble Dub", "Bass", v18_Wobble_Dub }, { "Sub Drop", "Bass", v18_Sub_Drop }, { "Hoover Low", "Bass", v18_Hoover_Low },
     { "Fold Bass", "Bass", v18_Fold_Bass }, { "Square Bass 78", "Bass", v18_Square_Bass_78 }, { "Dirty Rubber", "Bass", v18_Dirty_Rubber }, { "Ladder Squelch", "Bass", v18_Ladder_Squelch },
-    { "Seq Bass Line", "Bass", v18_Seq_Bass_Line }, { "Solo SEM", "Lead", v18_Solo_SEM }, { "Screaming MS-10", "Lead", v18_Screaming_MS_10 }, { "Ladder Sync Lead", "Lead", v18_Ladder_Sync_Lead },
+    { "Seq Bass Line", "Bass", v18_Seq_Bass_Line }, { "Solo State", "Lead", v18_Solo_SEM }, { "Screaming Razor", "Lead", v18_Screaming_MS_10 }, { "Ladder Sync Lead", "Lead", v18_Ladder_Sync_Lead },
     { "Soft Sine Lead", "Lead", v18_Soft_Sine_Lead }, { "Pulse Width Lead", "Lead", v18_Pulse_Width_Lead }, { "Wavefold Lead", "Lead", v18_Wavefold_Lead }, { "Unison Monster", "Lead", v18_Unison_Monster },
     { "FM Brass Lead", "Lead", v18_FM_Brass_Lead }, { "Whistle", "Lead", v18_Whistle }, { "Glide Mono", "Lead", v18_Glide_Mono }, { "Aftertouch Wail", "Lead", v18_Aftertouch_Wail },
     { "Hard Sync Sweep", "Lead", v18_Hard_Sync_Sweep }, { "Cry Baby", "Lead", v18_Cry_Baby }, { "Ring Lead", "Lead", v18_Ring_Lead }, { "Glass Pluck", "Pluck / Keys", v18_Glass_Pluck },
     { "Ladder Keys", "Pluck / Keys", v18_Ladder_Keys }, { "Marimba Ring", "Pluck / Keys", v18_Marimba_Ring }, { "FM E-Piano", "Organ", v18_FM_E_Piano }, { "FM Bell", "Pluck / Keys", v18_FM_Bell },
-    { "Electric Clav", "Pluck / Keys", v18_Electric_Clav }, { "Harpsichord", "Pluck / Keys", v18_Harpsichord }, { "Wurly Drive", "Organ", v18_Wurly_Drive }, { "Kalimba", "Pluck / Keys", v18_Kalimba },
+    { "Electric Clav", "Pluck / Keys", v18_Electric_Clav }, { "Harpsichord", "Pluck / Keys", v18_Harpsichord }, { "Reed Drive", "Organ", v18_Wurly_Drive }, { "Kalimba", "Pluck / Keys", v18_Kalimba },
     { "Brass Stab", "Pluck / Keys", v18_Brass_Stab }, { "Vibes", "Pluck / Keys", v18_Vibes }, { "Pluck Pad Hybrid", "Pluck / Keys", v18_Pluck_Pad_Hybrid }, { "Trance Gate Arp", "Arp / Seq", v18_Trance_Gate_Arp },
     { "Arp Rain", "Arp / Seq", v18_Arp_Rain }, { "Acid Lanes", "Arp / Seq", v18_Acid_Lanes }, { "Pulse Climb", "Arp / Seq", v18_Pulse_Climb }, { "Random Dreams", "Arp / Seq", v18_Random_Dreams },
     { "Seq Pluck", "Arp / Seq", v18_Seq_Pluck }, { "Ratchet Pluck", "Arp / Seq", v18_Ratchet_Pluck }, { "Polymeter Drift", "Arp / Seq", v18_Polymeter_Drift }, { "Bass Sequence", "Arp / Seq", v18_Bass_Sequence },
@@ -1551,6 +1551,12 @@ void OrageAudioProcessor::applyState (juce::ValueTree state)
     if (rk.isNotEmpty()) engine.loadRack (rk.toStdString()); else engine.setDefaultRack();
     engine.bypassMask.store ((uint32_t) (int) state.getProperty ("bypass", 0));
     presetName = state.getProperty ("presetName", "Init").toString();
+    {   // v31 / v11 : presets d'usine renommes (noms de marques retires) ; un ancien projet affiche le nouveau nom
+        static const char* kRen[][2] { { "Fat Moog", "Fat Ladder" }, { "Acid MS-10", "Acid Razor" }, { "Screaming MS-10", "Screaming Razor" }, { "Solo SEM", "Solo State" },
+                                       { "Wurly Drive", "Reed Drive" }, { "Deep Prophet", "Deep Cascade" }, { "Monopoly Lights", "Mono Lights" },
+                                       { "Solina Dreams", "String Dreams" }, { "Worn Solina", "Worn Strings" }, { "Wurli Gold", "Reed Gold" } };
+        for (auto& r : kRen) if (presetName == r[0]) presetName = r[1];
+    }
     presetCategory = state.getProperty ("category", "").toString();
     {   // v30 : noms des macros (vides = nom automatique)
         juce::StringArray mn; mn.addTokens (state.getProperty ("macroNames", "").toString(), "|", "");
@@ -1842,10 +1848,10 @@ void OrageAudioProcessor::loadFactoryPreset (int i)
         static const std::map<juce::String, float> flvTrimDb {
             { "Velvet Dawn", 0.6f }, { "Glass Cathedral", -1.2f }, { "Ocean Floor", -0.7f }, { "Tidal Choir", 0.5f }, { "Cold Aurora", 0.5f },
             { "Moon Sync", 0.8f }, { "Warm Brass Pad", -0.3f }, { "Hollow Wind", 0.5f }, { "Slow Motion Chord", 0.4f }, { "Giant Space", -1.1f },
-            { "Pulse Silk", 0.7f }, { "Blue Hour", 0.6f }, { "Fat Moog", -0.5f }, { "Solo SEM", 0.6f }, { "Ladder Sync Lead", -0.4f }, { "Soft Sine Lead", 0.4f },
+            { "Pulse Silk", 0.7f }, { "Blue Hour", 0.6f }, { "Fat Ladder", -0.5f }, { "Solo State", 0.6f }, { "Ladder Sync Lead", -0.4f }, { "Soft Sine Lead", 0.4f },
             { "Pulse Width Lead", 0.3f }, { "Wavefold Lead", 0.6f }, { "Unison Monster", -0.6f }, { "FM Brass Lead", -0.7f }, { "Whistle", 0.5f },
             { "Glide Mono", 0.4f }, { "Cry Baby", 0.7f }, { "Ring Lead", 0.4f }, { "Glass Pluck", 0.7f }, { "Marimba Ring", 0.6f }, { "FM E-Piano", 0.5f },
-            { "FM Bell", 0.4f }, { "Electric Clav", 0.6f }, { "Harpsichord", 0.7f }, { "Wurly Drive", 0.3f }, { "Kalimba", 0.5f }, { "Brass Stab", -0.3f },
+            { "FM Bell", 0.4f }, { "Electric Clav", 0.6f }, { "Harpsichord", 0.7f }, { "Reed Drive", 0.3f }, { "Kalimba", 0.5f }, { "Brass Stab", -0.3f },
             { "Vibes", 0.6f }, { "Pluck Pad Hybrid", -1.0f }, { "Trance Gate Arp", -1.2f }, { "Arp Rain", 0.7f }, { "Acid Lanes", 0.6f }, { "Pulse Climb", -1.0f },
             { "Random Dreams", 0.7f }, { "Seq Pluck", 0.6f }, { "Ratchet Pluck", 0.6f }, { "Polymeter Drift", 0.5f }, { "Bass Sequence", -0.4f },
             { "Stutter Sequencer", 0.7f }, { "Wind Machine", -1.9f }, { "Metal Rain", 0.8f }, { "Alien Choir", 0.7f }, { "Ring Wobble", 0.6f },

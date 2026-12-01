@@ -1817,10 +1817,10 @@ struct SettingsPanel : public juce::Component
               { "Instant", "Fast", "Medium  (default)", "Slow", "Slower", "Very slow" }, &p.atSpeed },
             { "VCO PHASE", "Free : like analog oscillators, each note starts at a different point of the cycle. Reset : every note starts the same (punchy, repeatable).",
               { "Free running  (analog, default)", "Reset on each note" }, &p.vcoPhase },
-            { "VCO MODEL", "MS-10 : the real waves of a Korg MS-10, measured note by note. Analog : slightly curved ramp, AC-coupled outputs. Clean : mathematically perfect waves.",
-              { "Analog", "Clean digital", "MS-10  (default)" }, &p.vcoModel },
-            { "HPF MODEL", "K-2 Rev 1 : gentle 6 dB/oct high-pass of the original MS-20, measured on a Behringer K-2 ; screams and self-oscillates at full PEAK. Classic : the 12 dB/oct high-pass of older projects.",
-              { "Classic 12 dB/oct", "K-2 Rev 1  (default)" }, &p.hpfModel },
+            { "VCO MODEL", "1978 : the real waves of a 1978 monophonic synth, measured note by note. Analog : slightly curved ramp, AC-coupled outputs. Clean : mathematically perfect waves.",
+              { "Analog", "Clean digital", "1978  (default)" }, &p.vcoModel },
+            { "HPF MODEL", "Rev 1 : gentle 6 dB/oct high-pass of a late-70s semi-modular, measured on hardware ; screams and self-oscillates at full PEAK. Classic : the 12 dB/oct high-pass of older projects.",
+              { "Classic 12 dB/oct", "Rev 1  (default)" }, &p.hpfModel },
 
             { "MPE MODE", "On : each note has its own pressure, slide (CC74) and pitch bend (channel 1 = master). Hydrasynth and Osmose CE : MPE mode.",
               { "Off  (standard MIDI)", "On  (MPE, channels 2-16)" }, &p.mpeOn },
@@ -2284,13 +2284,13 @@ void OrageAudioProcessorEditor::buildUnits()
         auto* up = new juce::TextButton ("-> TAPE"); { std::unique_ptr<juce::Component> o (up); u->addAndMakeVisible (*up); ownedExtra.push_back (std::move (o)); }
         up->setTooltip ("Old project : this slot still runs the old CASSETTE. Click to switch to the new TAPE module (the sound changes).");
         up->onClick = [this] { if (auto* q = proc.apvts.getParameter ("tapeModel")) q->setValueNotifyingHost (1.f); };
-        t1->slider.setTooltip ("DRIVE : level sent to the tape. 50 % = Philips D6410 (clean pass), 100 % = saturated pass");
+        t1->slider.setTooltip ("DRIVE : level sent to the tape. 50 % = the reference deck (clean pass), 100 % = saturated pass");
         t2->slider.setTooltip ("ALC : automatic level control of the recorder (fast attack, slow release)");
-        t3->slider.setTooltip ("COLOR : the Philips sound : less bass, a treble bump around 8 kHz, nothing above 12 kHz");
-        t4->slider.setTooltip ("WOW : slow pitch drift. 50 % = Philips, more = seasick tape");
-        t5->slider.setTooltip ("FLUTTER : fast tremble of the capstan. 50 % = Philips");
-        t6->slider.setTooltip ("HISS : tape hiss. 100 % = the real Philips hiss; the first notches stay subtle");
-        t7->slider.setTooltip ("HUM : 50 Hz mains hum. 10 % = Philips");
+        t3->slider.setTooltip ("COLOR : the reference deck's sound : less bass, a treble bump around 8 kHz, nothing above 12 kHz");
+        t4->slider.setTooltip ("WOW : slow pitch drift. 50 % = reference deck, more = seasick tape");
+        t5->slider.setTooltip ("FLUTTER : fast tremble of the capstan. 50 % = reference deck");
+        t6->slider.setTooltip ("HISS : tape hiss. 100 % = the real hiss of the reference deck; the first notches stay subtle");
+        t7->slider.setTooltip ("HUM : 50 Hz mains hum. 10 % = reference deck");
         tapeUnit = u;
         u->layoutFn = [=] (juce::Rectangle<int> r)
         {

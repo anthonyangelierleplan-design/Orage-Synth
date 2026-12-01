@@ -54,14 +54,14 @@ preset("Ladder Sub", "Bass", dict(s_wave1=2, s_oct1=1, s_wave2=1, s_oct2=1, s_lv
       s_aS=0.9, s_aR=0.15, power=0.4, compType=1, compAmt=0.35), [])
 preset("Pro Pluck Bass", "Bass", dict(s_wave1=0, s_oct1=1, s_ftype=4, s_lpf=0.3, s_lpfRes=0.45, s_fltEnv=0.75, s_fD=0.18, s_fS=0.0, s_aD=0.3, s_aS=0.5, s_aR=0.12,
       power=0.35, compType=1, compAmt=0.4), [("MsVel", "MdFltEnv", 0.25)])
-preset("Acid MS-10", "Bass", dict(s_wave1=0, s_oct1=1, s_lvl1=0.8, s_ftype=3, s_lpf=0.28, s_lpfRes=0.85, s_fltEnv=0.6, s_fD=0.22, s_fS=0.0, s_drive=0.5, s_glide=0.15, s_assign=1,
+preset("Acid Razor", "Bass", dict(s_wave1=0, s_oct1=1, s_lvl1=0.8, s_ftype=3, s_lpf=0.28, s_lpfRes=0.85, s_fltEnv=0.6, s_fD=0.22, s_fS=0.0, s_drive=0.5, s_glide=0.15, s_assign=1,
       s_aS=0.7, s_aR=0.12, power=0.35, compType=1, compAmt=0.45), [("MsVel", "MdFltEnv", 0.3)])
 preset("Reese Deep", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=0, s_oct2=1, s_tune2=0.18, s_lvl2=0.85, s_ftype=5, s_lpf=0.4, s_lpfRes=0.2, s_l1Rate=0.2,
       s_aS=0.9, s_aR=0.15, power=0.5, compType=1, compAmt=0.4, s_drive=0.3), [("MsLfo1", "MdLpf", 0.12)])
 preset("Growl FM", "Bass", dict(s_wave1=2, s_oct1=1, s_wave2=2, s_oct2=1, s_fm=0.5, s_ring=0.15, s_lvl2=0.5, s_ftype=3, s_lpf=0.55, s_lpfRes=0.6, s_drive=0.5,
       s_l1Rate=0.5, s_l1Sync=6, s_aS=0.9, s_aR=0.15, power=0.55, clip=0.3, compType=1, compAmt=0.35),
        [("MsLfo1", "MdFm", 0.35), ("MsLfo1", "MdLpf", 0.15)])
-preset("Fat Moog", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=1, s_oct2=1, s_lvl2=0.5, s_pw2=0.45, s_ftype=4, s_lpf=0.38, s_lpfRes=0.55, s_fltEnv=0.55, s_fD=0.25, s_fS=0.15, s_drive=0.35,
+preset("Fat Ladder", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=1, s_oct2=1, s_lvl2=0.5, s_pw2=0.45, s_ftype=4, s_lpf=0.38, s_lpfRes=0.55, s_fltEnv=0.55, s_fD=0.25, s_fS=0.15, s_drive=0.35,
       s_glide=0.1, s_assign=1, s_aS=0.85, s_aR=0.15, power=0.3, compType=1, compAmt=0.4), [("MsVel", "MdFltEnv", 0.2)])
 preset("Sync Snarl", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=0, s_oct2=1, s_sync=1, s_tune2=8, s_lvl2=0.6, s_ftype=3, s_lpf=0.5, s_lpfRes=0.4, s_fltEnv=0.35, s_fD=0.25, s_fS=0.2,
       s_assign=1, s_aS=0.9, s_aR=0.15, power=0.5, compType=1, compAmt=0.35), [("MsEnv", "MdPitch2", 0.5)])
@@ -85,10 +85,10 @@ preset("Seq Bass Line", "Bass", dict(s_wave1=0, s_oct1=1, s_wave2=0, s_oct2=1, s
        lanes=[(0, "MdLpf", 0.5, 0.15, [0.2, 0.4, 0.9, 0.3, 0.5, 0.2, 1.0, 0.4])])
 
 # ----------------------------------------------------------------------- LEADS
-preset("Solo SEM", "Lead", dict(s_wave1=0, s_wave2=0, s_tune2=0.1, s_lvl2=0.6, s_ftype=5, s_lpf=0.65, s_lpfRes=0.6, s_glide=0.12, s_l1Rate=0.55, s_l1Fade=0.5, s_l1Trig=1,
+preset("Solo State", "Lead", dict(s_wave1=0, s_wave2=0, s_tune2=0.1, s_lvl2=0.6, s_ftype=5, s_lpf=0.65, s_lpfRes=0.6, s_glide=0.12, s_l1Rate=0.55, s_l1Fade=0.5, s_l1Trig=1,
       s_aA=0.3, s_aS=0.9, s_aR=0.45, power=0.2, bbdMix=0.25, bbdTime=0.5, bbdFb=0.35, revMix=0.2, revDecay=0.5),
        [("MsLfo1", "MdPitch", 0.02), ("MsPolyAT", "MdLpf", 0.3)])
-preset("Screaming MS-10", "Lead", dict(s_wave1=0, s_wave2=0, s_tune2=0.08, s_lvl2=0.5, s_ftype=3, s_lpf=0.6, s_lpfRes=0.7, s_drive=0.45, s_glide=0.15, s_fltEnv=0.2, s_fD=0.4, s_fS=0.4,
+preset("Screaming Razor", "Lead", dict(s_wave1=0, s_wave2=0, s_tune2=0.08, s_lvl2=0.5, s_ftype=3, s_lpf=0.6, s_lpfRes=0.7, s_drive=0.45, s_glide=0.15, s_fltEnv=0.2, s_fD=0.4, s_fS=0.4,
       s_aS=0.9, s_aR=0.3, power=0.35, bbdMix=0.25, bbdTime=0.5, bbdFb=0.35, revMix=0.2),
        [("MsPolyAT", "MdLpf", 0.2), ("MsWheel", "MdReso", 0.15)])
 preset("Ladder Sync Lead", "Lead", dict(s_wave1=0, s_wave2=0, s_sync=1, s_tune2=7, s_lvl2=0.5, s_ftype=4, s_lpf=0.7, s_lpfRes=0.55, s_glide=0.18, s_drive=0.4,
@@ -133,7 +133,7 @@ preset("Electric Clav", "Pluck / Keys", dict(s_wave1=1, s_pw1=0.35, s_lvl1=0.8, 
       s_aD=0.22, s_aS=0.0, s_aR=0.12, power=0.2), [("MsVel", "MdFltEnv", 0.3)])
 preset("Harpsichord", "Pluck / Keys", dict(s_wave1=0, s_wave2=1, s_oct2=3, s_lvl2=0.3, s_ftype=5, s_lpf=0.68, s_lpfRes=0.2, s_fltEnv=0.3, s_fD=0.1, s_fS=0.1,
       s_aD=0.25, s_aS=0.0, s_aR=0.15, revMix=0.2, revDecay=0.45), [])
-preset("Wurly Drive", "Pluck / Keys", dict(s_wave1=2, s_wave2=0, s_lvl2=0.25, s_ftype=5, s_lpf=0.62, s_lpfRes=0.15, s_drive=0.45, s_l2Rate=0.5,
+preset("Reed Drive", "Pluck / Keys", dict(s_wave1=2, s_wave2=0, s_lvl2=0.25, s_ftype=5, s_lpf=0.62, s_lpfRes=0.15, s_drive=0.45, s_l2Rate=0.5,
       s_aD=0.55, s_aS=0.45, s_aR=0.25, power=0.25, bbdMix=0.2, bbdTime=0.1, bbdMod=1, bbdFb=0.1, bbdPing=0, revMix=0.15), [("MsLfo2", "MdLevel", 0.12), ("MsVel", "MdDrive", 0.25)])
 preset("Kalimba", "Pluck / Keys", dict(s_wave1=2, s_oct1=3, s_lvl1=0.8, s_wave2=2, s_oct2=2, s_lvl2=0.2, s_ftype=5, s_lpf=0.7, s_lpfRes=0.05,
       s_aD=0.3, s_aS=0.0, s_aR=0.35, revMix=0.35, revDecay=0.6), [])
