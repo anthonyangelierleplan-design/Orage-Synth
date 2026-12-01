@@ -314,7 +314,9 @@ void baChromeFill (juce::Graphics& g, juce::Image& img, const juce::Path& o, con
     const auto bb = o.getBounds();
     for (int i = 4; i >= 1; --i) { g.setColour (juce::Colours::black.withAlpha (0.12f)); g.fillPath (o, juce::AffineTransform::translation ((float) i * 0.6f, (float) i * 0.8f)); }
     juce::ColourGradient gr (C (c.hi), 0.f, bb.getY(), C (c.low2), 0.f, bb.getBottom(), false);
-    gr.addColour (0.30, C (c.mid)); gr.addColour (0.47, C (c.dark)); gr.addColour (0.50, C (c.hi)); gr.addColour (0.53, C (c.low)); gr.addColour (0.80, C (c.mid));
+    // v31 : chrome net, sans la bande sombre au milieu des lettres (le logo se lit mieux a petite taille)
+    gr = juce::ColourGradient (C (c.hi), 0.f, bb.getY(), C (c.mid).darker (0.15f), 0.f, bb.getBottom(), false);
+    gr.addColour (0.42, C (c.hi).interpolatedWith (C (c.low), 0.5f)); gr.addColour (0.62, C (c.low)); gr.addColour (0.86, C (c.mid));
     g.setGradientFill (gr); g.fillPath (o);
     { juce::Graphics::ScopedSaveState ss (g); g.reduceClipRegion (o);
       g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.30f), bb.getX(), bb.getY(), juce::Colours::white.withAlpha (0.f), bb.getX() + bb.getWidth() * 0.35f, bb.getBottom(), false)); g.fillPath (o); }
@@ -2751,17 +2753,26 @@ void OrageAudioProcessorEditor::rebuildFacade()
     const auto& th = look::T();
     paintFacade (panelTex, W, H, true);
     juce::Graphics g (panelTex);
-    {   // logo ORAGE : lettres chrome dessinees a la main, eclair dans le A, filet de vitesse
+    {   // logo ORAGE (v31) : lettres chrome espacees, A classique, eclair orange apres le mot, filet de vitesse
         const BaChrome& chrome = (look::themeIdx == 1 || look::themeIdx == 3) ? kBaSilver : look::themeIdx == 2 ? kBaCopper : kBaGold;
-        const auto w = baWord ("ORAGE", 20.f, 13.f, true);
+        const auto w = baWord ("ORAGE", 20.f, 24.f, false);
         const float s = 0.46f, x = 36.f, y = 11.f;
         baChromeFill (g, panelTex, baPlaced (baOutline (w.centre, 20.f), x, y, s), chrome);
         float xEnd = x + w.width * s;
         if (titleText.endsWith (" FX"))
         {
-            const auto f = baWord ("FX", 20.f, 13.f, false);
+            const auto f = baWord ("FX", 20.f, 24.f, false);
             baChromeFill (g, panelTex, baPlaced (baOutline (f.centre, 20.f), xEnd + 12.f, y + 17.f, 0.29f), chrome);
             xEnd += 12.f + f.width * 0.29f;
+        }
+        {   // l'eclair : il ne coupe plus aucune lettre
+            const float bx = xEnd + 10.f, by = y + 1.f, bh = 44.f, bw = bh * 0.55f;
+            juce::Path b;
+            b.startNewSubPath (bx + bw * 0.62f, by); b.lineTo (bx, by + bh * 0.56f); b.lineTo (bx + bw * 0.42f, by + bh * 0.56f);
+            b.lineTo (bx + bw * 0.22f, by + bh); b.lineTo (bx + bw, by + bh * 0.38f); b.lineTo (bx + bw * 0.56f, by + bh * 0.38f); b.lineTo (bx + bw * 0.92f, by); b.closeSubPath();
+            g.setColour (juce::Colours::black.withAlpha (0.5f)); g.fillPath (b, juce::AffineTransform::translation (1.f, 2.f));
+            g.setGradientFill (juce::ColourGradient (C (0xffffc066), 0.f, by, C (0xfff07a10), 0.f, by + bh, false)); g.fillPath (b);
+            xEnd = bx + bw;
         }
         juce::Path st; const float y0 = 61.f;
         st.startNewSubPath (x, y0); st.lineTo (xEnd + 26.f, y0); st.lineTo (xEnd + 6.f, y0 + 4.f); st.lineTo (x, y0 + 4.f); st.closeSubPath();
